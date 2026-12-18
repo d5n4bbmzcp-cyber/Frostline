@@ -1,0 +1,583 @@
+'use strict';
+const $=id=>document.getElementById(id);
+let renderer;
+try{
+  renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,alpha:true,powerPreference:'high-performance'});
+}catch(err){$('error').hidden=false;throw err}
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(54,1,.08,225);
+const hemi=new T.HemisphereLight(0xfffaff,0xacc7ff,1.9);
+const sun=new T.DirectionalLight(0xffedd5,2.4);
+sun.position.set(-5,9,4);scene.add(hemi,sun);
+const rider=makeRider(scene), track=makeTracks(scene), powder=makePowder(scene);
+const railSparks=makeRailSparks(scene);
+const shadow=new T.Mesh(new T.CircleGeometry(1,24),
+  new T.MeshBasicMaterial({color:0x274b89,transparent:true,opacity:.38}));
+scene.add(shadow);shadow.rotation.x=-Math.PI/2;
+const snowData=new Float32Array(660*3);
+for(let i=0;i<snowData.length;i++)snowData[i]=Math.random()*40;
+const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(snowData,3));
+const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xffffff,size:.048,transparent:true,opacity:.8}));
+snow.frustumCulled=false;scene.add(snow);
+
+const ghost=makeGhost(scene),club=loadClub();
+let course=club.last,mode='menu',world,events,sections,run,pausedFrom,clock=0;
+let records=courses.map(()=>0),canSave=true;
+try{records=records.map((_,i)=>Math.max(0,parseInt(localStorage.getItem('frostline.score.'+i))||0))}
+catch{canSave=false}
+const keys=new Set();
+const touch=makeTouchControls(triggerTrick);
+const medals=['Bronz','Striebro','Zlato'];
+const goals=[[3000,7000,14000],[4000,9500,18000],[5000,12000,22000],[6000,16000,32000]];
+function medal(score){
+  const count=goals[course].filter(n=>score>=n).length;
+  return count?medals[count-1]:'';
+}
+const num=n=>Math.floor(n).toLocaleString('sk-SK');
+const held=(...k)=>k.some(v=>keys.has(v)||touch.held(v));
+const ease=(v,target,s,dt)=>mix(v,target,1-Math.exp(-s*dt));
+let audio,noiseGain,railGain,metal,enabled=false;
+function toggleAudio(){
+  $('audio').blur();
+  if(!audio){
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context)return;
+    audio=new Context();
+    const length=audio.sampleRate*2, buffer=audio.createBuffer(1,length,audio.sampleRate);
+    const data=buffer.getChannelData(0);
+    for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
+    const wind=audio.createBufferSource(), low=audio.createBiquadFilter();noiseGain=audio.createGain();
+    wind.buffer=buffer;wind.loop=true;low.frequency.value=950;noiseGain.gain.value=0;
+    wind.connect(low).connect(noiseGain).connect(audio.destination);
+    metal=audio.createBiquadFilter();metal.type='bandpass';metal.Q.value=3.5;
+    railGain=audio.createGain();railGain.gain.value=0;
+    wind.connect(metal).connect(railGain).connect(audio.destination);wind.start();
+  }
+  audio.resume();enabled=!enabled;
+  $('audio').querySelector('use').setAttribute('href',enabled?'#sound':'#mute');
+  $('audio').setAttribute('aria-label',enabled?'Vypnúť zvuk':'Zapnúť zvuk');
+  tone(480,.13);tone(720,.23,.09);
+}
+function tone(hz,len,delay=0,wave='sine'){
+  if(!enabled)return;
+  const osc=audio.createOscillator(), gain=audio.createGain(),t=audio.currentTime+delay;
+  osc.frequency.value=hz;osc.type=wave;
+  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.105,t+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+len);
+  osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+len);
+}
+
+function layout(){
+  const w=innerWidth,h=innerHeight;
+  const maxPixels=touch.enabled?1350000:2950000;
+  renderer.setPixelRatio(Math.min(touch.enabled?1.55:1.75,devicePixelRatio,Math.sqrt(maxPixels/(w*h))));
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  const preview=mode==='menu'||mode==='garage'||mode==='goals'||(mode==='help'&&pausedFrom==='menu');
+  camera.fov=preview?(mode==='garage'?53:49):56;
+  const portrait=w/h<=1.1;
+  // Na krátkom displeji nechaj pod doskou priestor pre oba palce.
+  const compact=touch.enabled&&portrait?clamp((790-h)/230,0,1):0;
+  const raise=preview?(w/h<.65?.156+.095*compact:.25):touch.enabled?.035+.045*compact:0;
+  camera.setViewOffset(w,h,preview?-w*(portrait?.032:.207):0,portrait?h*raise:0,w,h);
+  camera.updateProjectionMatrix();
+  if(!lost&&mode!=='menu'&&mode!=='ride')renderer.render(scene,camera);
+}
+function generate(){
+  const c=courses[course],rng=randomStream(624+course*545),list=[];
+  const add=(type,d,offset)=>list.push({type,d,x:piste(course,d)+offset,offset,done:false});
+  const gap=[64,57,51,72][course];
+  for(let i=0,d=48;d<c.length-44;i++,d+=gap){
+    const jump=i%(course===3?2:3)===0;
+    const lane=i===0?0:(rng()>.5?1:-1)*Math.floor(rng()*(c.width-(jump?5:3)));
+    for(let j=0;j<3;j++)add('gem',d-27+j*7,lane);
+    if(jump){
+      add('ramp',d,lane);
+      const ringD=d+14;
+      const center=clamp(4.5+hill(course,d)+14*slope(course,d)-hill(course,ringD),3.7,5.75);
+      list.push({type:'ring',d:ringD,x:piste(course,d)+lane,center,done:false});
+      for(const s of [-1,1]) add('pine',d,s*(c.width-1.6));
+    }else{
+      const positions=course===0?[-7,0,7]:course===3?[-9,-3,3,9]:[-6,0,6];
+      for(const p of positions){
+        if(Math.abs(p-lane)>3 && (course!==0||rng()<.81))add(rng()>.47?'rock':'pine',d,p);
+      }
+      if(course===2)add('rock',d+18,lane>0?-4:4);
+    }
+  }
+  return placeRails(list,course);
+}
+function makeRamp(e,b){
+  const x=e.x,z=-e.d,w=RAMP.width;
+  const p=(u,v,h=0)=>[x+u,rampHeight(v)+h,z+v];
+  for(let i=0;i<14;i++){
+    const a=i/2,bottom=a+.5;
+    b.quad(p(-w,a),p(w,a),p(w,bottom),p(-w,bottom),0x92e9ff);
+    for(const dir of [-1,1]){
+      const u=w*dir, inner=u-dir*.24;
+      b.quad(p(u,a),p(u,bottom),[x+u,0,z+bottom],[x+u,0,z+a],0x275389);
+      b.quad(p(u,a,.012),p(inner,a,.012),p(inner,bottom,.012),p(u,bottom,.012),0xff5436);
+    }
+  }
+  for(const s of [-1,1]){
+    for(let j=0;j<3;j++){
+      const v=1+j*1.72;
+      b.quad(p(0,v,.025),p(1.64*s,v+.93,.025),p(1.64*s,v+1.53,.025),p(0,v+.6,.025),0x173b6d);
+    }
+  }
+  b.quad(p(-w,0),p(w,0),[x+w,0,z],[x-w,0,z],0x275389);
+}
+function finishGate(group,c){
+  const gate=node(group,piste(course,c.length),hill(course,c.length),-c.length),w=c.width+3;
+  for(const s of [-1,1])box(gate,0xff5029,s*w,3,0,.58,6,.64,true);
+  box(gate,0x0e2842,0,6.6,0,w*2+.58,2,.6,true);
+  for(let i=-w;i<w;i++)for(let row=0;row<2;row++){
+    box(gate,(i+row)%2===0?0xffffff:0x132d4f,i+.5,.026,row,.999,.02,1,true);
+  }
+  const cv=document.createElement('canvas');cv.width=512;cv.height=128;
+  const g=cv.getContext('2d');g.fillStyle='#d4ff46';g.textAlign='center';
+  g.font='italic 900 105px sans-serif';g.fillText('CIEĽ',256,105);
+  const plane=new T.Mesh(new T.PlaneGeometry(7,1.82),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));
+  plane.position.set(0,6.57,.32);gate.add(plane);
+}
+function addSection(s){
+  const group=node(world), b=new Batch(), c=courses[course];
+  createSection(group,course,s);
+  const gems=[],obstacles=[],rings=[];
+  for(const e of events){
+    // Dlhá prekážka musí zostať v scéne, kým kamera neprejde jej koniec.
+    const sectionD=e.end??e.d;
+    if(sectionD<s||sectionD>=s+60)continue;
+    const x=e.x,z=-e.d;
+    if(e.type==='ramp')makeRamp(e,b);
+    else if(e.type==='rail')buildRail(b,e);
+    else if(e.type==='ring'){buildRing(group,e);rings.push(e)}
+    else if(e.type==='gem'){
+      e.obj=node(group,x,1.12,z);
+      shape(e.obj,new T.OctahedronGeometry(.56),0xffae05,0,0,0,.76,1.21,.76,true);
+      shape(e.obj,new T.OctahedronGeometry(.42),0xffec54,0,.07,0,.89,1.31,.89,true).rotation.y=.785;
+      b.oval(x,.026,z,.34,.22,c.shade);
+      gems.push(e);
+    }else{
+      b.oval(x+.54,.023,z+.37,1.47,.85,c.shade,.25);
+      const block=new Batch();
+      if(e.type==='pine')tree(block,x,0,z,4.35,c,randomStream(e.d*421));
+      else rock(block,x,z,1.07,c);
+      const obj=block.mesh(group,course);
+      obstacles.push({e,obj});
+    }
+  }
+  b.mesh(group,course);
+  const cable=(s%360===0)?lift(group,course,s+58):null;
+  if(s<=c.length&&s+60>c.length)finishGate(group,c);
+  sections.set(s,{group,gems,cable,obstacles,rings});
+}
+function stream(d){
+  const start=Math.floor((d-12)/60)*60;
+  for(const [s,section] of sections){
+    if(s<start){
+      for(const e of section.gems)e.obj=null;
+      for(const e of section.rings){e.obj=null;e.beads=null}
+      disposeGroup(section.group);sections.delete(s);
+    }
+  }
+  for(let s=start;s<d+165;s+=60)if(!sections.has(s))addSection(s);
+  for(const {gems,cable,obstacles,rings} of sections.values()){
+    updateRings(rings,clock,d);
+    if(cable)cable(clock);
+    // Prekážka po prejazde nekryje kameru za jazdcom.
+    for(const {e,obj} of obstacles) {
+      const passed=d-e.d;
+      obj.visible=passed<.45||!run||Math.abs(e.x-run.camX)>1.65;
+    }
+    for(const e of gems){
+      e.obj.rotation.y=clock*2.7+e.d;
+      e.obj.position.y=hill(course,e.d)+1.12+.135*Math.sin(clock*3+e.d);
+      e.obj.visible=!e.done;
+    }
+  }
+}
+function resetWorld(){
+  if(world)disposeGroup(world);
+  const c=courses[course];
+  world=node(scene);sections=new Map();events=generate();
+  scene.fog=new T.Fog(c.fog,31,153);
+  hemi.color.set([0xfffaff,0xffc7d7,0x8dbdff,0xffe6ef][course]);
+  sun.color.set([0xffedd5,0xffac69,0xb7eaff,0xffd0a6][course]);
+  track(0,0,false,true);drawSky(course);stream(0);
+}
+function setMode(m){
+  mode=m;keys.clear();touch.reset();
+  const preview=m==='menu'||m==='garage'||m==='goals'||(m==='help'&&pausedFrom==='menu');
+  const dialog=['pause','help','finish','goals'].includes(m);
+  $('brand').hidden=$('shade').hidden=!preview;
+  $('menu').hidden=$('hints').hidden=m!=='menu';
+  document.body.dataset.mode=m;
+  $('garage').hidden=$('rotateLook').hidden=m!=='garage';
+  $('ghostToggle').hidden=m==='garage';
+  $('hud').hidden=preview||dialog;
+  if(m!=='ride')ghost.hide();
+  $('tools').hidden=dialog||m==='garage';$('stop').hidden=preview;$('help').hidden=!preview;
+  $('veil').hidden=!dialog;
+  $('veil').dataset.screen=m;
+  $('veil').querySelector('section').scrollTop=0;
+  $('content').scrollTop=0;
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+  layout();
+}
+function menu(next=course){
+  course=(next+courses.length)%courses.length;
+  const c=courses[course];
+  $('routeNo').textContent='TRAŤ 0'+(course+1)+' / 0'+courses.length;
+  $('route').textContent=c.name;$('level').textContent=c.level.toUpperCase();
+  $('length').textContent=num(c.length)+' m';
+  $('best').textContent='Rekord '+(records[course]?num(records[course])+' b.':'—');
+  $('medal').textContent=medal(records[course]);
+  updateClub();resetWorld();setMode('menu');
+}
+function start(){
+  $('reward').textContent='';
+  run={...boardState(course),chain:0,score:0,gems:0,seconds:0,combo:1,tricks:0,
+    falls:0,notice:0,maxGems:0,ready:1.55,
+    rings:0,maxRings:0,ringFlash:0,flips:0,cork:false,doubleGrab:false,
+    flipAngle:0,flipBuffer:0,flipping:false,didFlip:false};
+  accumulator=0;
+  resetWorld();
+  run.rails=events.filter(e=>e.type==='rail');
+  club.last=course;saveClub();ghost.start(course,run);
+  run.maxRings=events.filter(e=>e.type==='ring').length;
+  run.maxGems=events.filter(e=>e.type==='gem').length;
+  $('notice').textContent='';$('runName').textContent=courses[course].name;
+  setMode('ride');tone(330,.22);tone(495,.19,.55);tone(660,.25,1.1);
+  hud();
+}
+function dialog(m,kicker,title,content,label){
+  $('kicker').textContent=kicker;$('heading').textContent=title;
+  $('content').innerHTML=content;$('ok').textContent=label;$('back').hidden=m==='help';
+  setMode(m);
+}
+function help(){
+  pausedFrom=mode;
+  dialog('help','FROSTLINE  /  OVLÁDANIE','Ako hrať',touch.enabled?touchGuide():
+    '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
+    '<div>Skok alebo odraz na hrane rampy <b>Medzerník</b></div><div>Otočka vo vzduchu <b>Q alebo E</b></div>'+
+    '<div>Salto pri dostatočne dlhom skoku <b>F</b></div><div>Osobný súper <b>T</b></div>'+
+    '<div>Chytenie dosky <b>Drž X</b></div><div>Pauza a reštart <b>P &nbsp; / &nbsp; R</b></div>'+
+    '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
+    '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>',
+    'Rozumiem');
+}
+function pause(){
+  if(mode==='ride')dialog('pause',courses[course].name,'Pauza',
+    '<div>Skóre <b>'+num(run.score)+'</b></div><div>Do cieľa <b>'+Math.ceil(courses[course].length-run.d)+' m</b></div>'+pauseTasks(run)+
+    (touch.enabled?'':'<p>R · Začať znova &nbsp; / &nbsp; H · Ovládanie</p>'),'Pokračovať');
+  else if(mode==='pause')setMode('ride');
+}
+function finish(){
+  const r=run, bonus=Math.max(0,Math.round(courses[course].length*3-r.seconds*43));
+  r.score+=bonus;
+  const faster=ghost.finish(r);
+  const completed=completeChallenges(r);
+  const best=r.score>records[course];
+  const next=goals[course].find(g=>g>r.score);
+  const target=next?'<div>Ďalšia medaila <b>'+num(next)+' b.</b></div>':'';
+  if(best){
+    records[course]=r.score;
+    try{localStorage.setItem('frostline.score.'+course,r.score)}catch{canSave=false}
+  }
+  dialog('finish',best?'NOVÝ REKORD  /  '+courses[course].name:'CIEĽ  /  '+courses[course].name,
+    num(r.score)+' bodov','<div>Medaila <b>'+(medal(r.score)||'—')+'</b></div>'+target+'<div>'+(faster?'Nový najlepší čas':'Čas')+' <b>'+bestTime(r.seconds)+'</b></div>'+
+    '<div>Časový bonus <b>+'+num(bonus)+'</b></div><div>Kryštály <b>'+r.gems+' / '+r.maxGems+'</b></div>'+
+    '<div>Kruhy <b>'+r.rings+' / '+r.maxRings+'</b></div>'+
+    '<div>Zábradlia <b>'+r.railsDone+' / '+r.rails.length+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
+    '<div>Triky <b>'+r.tricks+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
+    completed+(!canSave||!ghost.persisted()?'<p>Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.</p>':''),'Ďalšia trať');
+  [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
+}
+function say(msg,duration=.93){
+  $('notice').textContent=msg;run.notice=duration;
+}
+function earn(value){
+  const r=run;
+  r.combo=Math.min(5,1+Math.floor(r.chain/4));
+  const points=value*r.combo;
+  r.score+=points;r.chain++;return points;
+}
+function crash(){
+  const r=run;
+  if(r.hit>0)return;
+  r.rail=null;r.railQueued=false;
+  // Po zásahu vo vzduchu doska ďalej klesá až na sneh.
+  r.falling=r.air;r.showJump=0;r.flipping=false;r.didFlip=false;r.flipAngle=0;r.flipBuffer=0;
+  r.vy=Math.min(r.vy,0);r.grab=0;r.spin=0;r.spinDir=0;r.turns=0;
+  r.pop=0;r.latePop=0;r.buffer=0;r.grabbed=false;
+  r.hit=1.28;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
+  r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=120;
+  r.boost=0;say('PÁD',.69);tone(83,.32,0,'triangle');
+}
+function land(){
+  const r=run;
+  r.grab=0;
+  const tricks=[];
+  if(r.didFlip){
+    tricks.push('SALTO');r.flips++;
+    if(r.turns)r.cork=true;
+  }
+  if(r.turns>=2&&r.grabbed)r.doubleGrab=true;
+  if(r.turns)tricks.push(r.turns*360+'°');
+  if(r.grabbed)tricks.push('GRAB');
+  if(tricks.length){
+    const points=earn(300*r.turns+(r.grabbed?175:0)+(r.didFlip?500:0));
+    r.tricks+=r.turns+Number(r.grabbed)+Number(r.didFlip);
+    r.boost=Math.max(r.boost,1.7);
+    say(tricks.join(' + ')+'   +'+num(points),1.18);tone(622,.19);tone(932,.26,.086);
+  }else tone(133,.15,0,'triangle');
+  r.spin=0;r.spinDir=0;
+}
+
+// Fyzika beží v krátkych krokoch aj pri pomalšom vykresľovaní.
+function physics(dt){
+  const r=run,c=courses[course];
+  if(r.ready>0){r.ready-=dt;if(r.ready<=0)say('ŠTART',.62);return}
+  r.seconds+=dt;
+  for(const name of ['hit','notice','boost','showJump','flipBuffer','ringFlash'])r[name]=Math.max(0,r[name]-dt);
+  const input={
+    turn:clamp(touch.turn+Number(held('ArrowRight','KeyD'))-Number(held('ArrowLeft','KeyA')),-1,1),
+    brake:held('ArrowDown','KeyS')?1:touch.brake,tuck:held('ArrowUp','KeyW')?1:touch.tuck,
+    spin:Number(held('KeyE'))-Number(held('KeyQ')),grab:held('KeyX')
+  };
+  const old=r.d,oldX=r.x,oldH=r.clearance;
+  // Vstup na rampu vedie cez jej spodnú hranu, nie cez zvislý bok.
+  if(!r.ramp&&!r.air){
+    const entry=events.find(e=>e.type==='ramp'&&!e.done&&e.d>=r.d&&
+      e.d-r.d<=RAMP.length+r.vd*dt&&e.d-r.d>=RAMP.length-1.05&&
+      Math.abs(r.x-e.x)<=RAMP.width);
+    if(entry)r.ramp=entry;
+  }
+  stepBoard(r,c,input,dt);
+  for(const e of events){
+    if(e.type==='rail'){
+      if(r.d>=e.d-RAIL.lead&&r.d<e.end)meetRail(r,e,old,oldX,oldH);
+      continue;
+    }
+    if(e.done||e.d<old||e.d-r.d>RAMP.length)continue;
+    const dx=Math.abs(r.x-e.x);
+    if(e.type==='ramp'&&!r.ramp&&dx<=RAMP.width&&r.d<e.d){
+      const h=rampHeight(e.d-r.d);
+      const grade=r.grade+rampGradient*(1-(e.d-r.d)/RAMP.length);
+      if(r.clearance<h&&Math.abs(oldX-e.x)>=RAMP.width&&h-r.clearance>.08){
+        // Pri šikmom náraze do vysokého boku sa doska skĺzne popri rampe.
+        const side=Math.sign(oldX-e.x);
+        r.x=e.x+side*(RAMP.width+.001);
+        r.dx=side*Math.abs(r.dx)*.17;
+        r.speed=Math.hypot(r.dx,r.vd);
+        r.burst+=14;
+      }else if(r.clearance<=h&&r.vy<=r.vd*grade&&r.air){
+        contact(r,hill(course,r.d)+h,grade);r.ramp=e;r.clearance=h;
+        r.speed=Math.hypot(r.dx,r.vd);
+      }else if(!r.air&&h<=.08){
+        r.ramp=e;r.y=hill(course,r.d)+h;r.clearance=h;
+      }
+    }
+    if(r.d<e.d)continue;
+    e.done=true;
+    if(e.type==='ring')hitRing(e,r);
+    if(e.type==='gem'){
+      if(dx<1.38&&r.clearance<2.3){
+        const reward=$('reward');
+        reward.textContent='+'+earn(100);
+        reward.classList.remove('pop');
+        void reward.offsetWidth;
+        reward.classList.add('pop');
+        r.gems++;tone(520+65*(r.chain%6),.2);
+      }else if(dx>2.8){r.chain=0;r.combo=1}
+    }
+    if(e.type==='pine'&&dx<1.26&&r.clearance<3.86)crash();
+    if(e.type==='rock'&&dx<1.24&&r.clearance<1.04)crash();
+  }
+  r.d=Math.min(c.length,r.d);ghost.step(r);
+  if(r.d>=c.length)finish();
+}
+function hud(){
+  const r=run,c=courses[course];
+  updateSplit(r);
+  railDisplay(r);
+  $('notice').hidden=!!r.rail;
+  $('score').textContent=num(r.score);
+  $('rings').textContent=r.rings+' / '+r.maxRings;
+  $('hud').style.setProperty('--flash',String((r.ringFlash/.68)**2));
+  $('gems').textContent=r.gems+' / '+r.maxGems;
+  $('combo').textContent=r.combo>1?r.combo+'×':'';
+  $('remaining').textContent=Math.ceil(c.length-r.d)+' m';
+  $('fill').style.width=(r.d/c.length*100)+'%';
+  $('velocity').textContent=Math.round(r.speed*3.6);
+  $('flight').hidden=!(r.showJump>0||(r.air&&!r.falling));
+  if(!$('flight').hidden){
+    $('jumpLabel').textContent=r.air?'SKOK':'MAX.';
+    $('height').textContent=(r.air?r.clearance:r.peak).toFixed(1).replace('.',',');
+    $('airtime').textContent=r.airtime.toFixed(2).replace('.',',');
+  }
+  if(r.ready>0)$('notice').textContent='PRIPRAV SA';
+  else if(r.notice===0)$('notice').textContent=r.air&&r.turns? (r.turns*360)+'°':'';
+  if(touch.enabled)return;
+  const nearRamp=events.find(e=>e.type==='ramp'&&e.d>r.d&&e.d-r.d<21&&Math.abs(r.x-e.x)<4);
+  const nearRail=r.rails.find(e=>e.d-RAIL.lead>r.d&&e.d-r.d<36);
+  $('tip').textContent=r.falling?'Po páde pokračuješ automaticky':
+    r.rail?'V zelenej časti stlač medzerník':
+    r.air?'Q / E   Otočka   ·   F   Salto   ·   X   Grab':
+    nearRail?'Zábradlie   ·   Nájdi oranžové šípky':
+    nearRamp?'Koniec rampy   ·   Medzerník + F':
+    r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':r.hit>.6?'Po páde pokračuješ automaticky':'';
+}
+function paint(dt,preview){
+  const r=run;
+  const d=preview?0:r.d, x=preview?.38:r.x, y=preview?0:r.y;
+  const lean=preview?-.33+.08*Math.sin(clock*1.6):r.lean;
+  const heading=Math.atan((piste(course,d+14)-piste(course,d))/14);
+  stream(d);
+  railSparks(preview?null:r);
+  const air=preview||!r.air?0:clamp(r.clearance*.83,0,1);
+  const angle=preview?0:r.pitch;
+  rider.root.position.set(x,y+.008,-d);
+  rider.root.rotation.set(angle,preview?-heading:0,0,'XYZ');
+  rider.pose(clock,lean,air,preview?0:r.spin,preview?0:r.grab,
+    preview?0:Math.sin(Math.PI*clamp((r.hit-.52)/.76,0,1)),preview,
+    preview?0:r.duck,preview?null:r);
+  if(mode==='garage'){
+    rotation=ease(rotation,rotationGoal,7,dt);
+    rider.root.rotateY(rotation);
+  }
+  if(!preview)applyFlip(rider.root,r.flipAngle);
+  if(!preview&&mode==='ride')ghost.paint(r,club.showGhost);
+  const clearance=preview||!r.air?0:r.clearance;
+  const onRamp=!preview&&(r.ramp||r.rail);
+  shadow.position.set(x+.15,(onRamp?y:hill(course,d))+.043,-d);
+  shadow.rotation.set(-Math.PI/2+(onRamp?angle:Math.atan(slope(course,d))),0,
+    preview?0:Math.PI/2-r.boardYaw,'XYZ');
+  shadow.scale.set(1.02+clearance*.06,.47+clearance*.07,1);
+  shadow.material.opacity=.37/(1+clearance*.55);
+  if(preview){
+    const distance=innerWidth/innerHeight<=1.1?6.2:3.57;
+    camera.position.set(-.55-(distance-3.57)*.22,1.835+.03*Math.sin(clock*1.5),distance);
+    camera.rotation.set(-.128,-.215,0,'YXZ');
+    powder(dt,x,d,.44,lean,0);
+  }else{
+    const direction=Math.atan2(r.dx,r.vd);
+    r.heading=ease(r.heading,heading*.65+direction*.29,5.4,dt);
+    r.camX=ease(r.camX,x+.048*r.dx,10,dt);
+    // Vysoký skok ostane v zábere aj pri prudšom zlome svahu.
+    const follow=.7+.13*clamp((clearance-2)/3.4,0,1);
+    r.camY=ease(r.camY,y-(1-follow)*clearance+.034*Math.max(0,r.vy),12,dt);
+    r.camLift=ease(r.camLift,r.compress,14,dt);
+    const dist=5.56+Math.min(37,r.speed)*.022+clamp(1.1-camera.aspect,0,.7)*2;
+    const camY=2.86+r.camY-.12*r.camLift;
+    camera.position.set(r.camX-Math.sin(r.heading)*dist,camY,-d+Math.cos(r.heading)*dist);
+    camera.rotation.set(-.174+.4*r.grade,-r.heading,-lean*.029,'YXZ');
+    const fov=ease(camera.fov,54+clamp((r.speed-17)*.28,0,6),4,dt);
+    if(Math.abs(camera.fov-fov)>.002){camera.fov=fov;camera.updateProjectionMatrix()}
+    const grounded=!r.air&&!r.ramp&&!r.rail;
+    const cut=.125-.055*Math.abs(r.bank)+.52*r.skid+.16*r.soft;
+    track(x,d,grounded,false,cut);
+    const spray=(.16+Math.abs(r.lean)*1.72+r.skid*2.65+r.soft)*Math.min(1,r.speed/16);
+    powder(dt,x,d,grounded?spray:0,lean-r.skidSide*r.brake,r.burst,y);r.burst=0;
+  }
+  const pos=snowGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const u=i*3;
+    snowData[u]=(snowData[u]+dt*(1.9+Math.sin(i)))%40;
+    snowData[u+1]=(snowData[u+1]+40-dt*(1.35+i%4*.53))%40;
+    snowData[u+2]=(snowData[u+2]+dt*(preview?2:r.vd))%40;
+  }
+  snow.position.set(x-20,-6,-d-34);pos.needsUpdate=true;
+  renderer.render(scene,camera);
+}
+function ok(){
+  if(mode==='help'){
+    if(pausedFrom==='pause'){setMode('ride');pause()}else setMode('menu');
+  }
+  else if(mode==='garage')closeGarage(true);
+  else if(mode==='goals')start();
+  else if(mode==='pause')pause();
+  else if(mode==='finish'){course=(course+1)%courses.length;start()}
+  else if(mode==='menu')start();
+}
+function triggerTrick(code){
+  if(code==='Space')run.buffer=.16;
+  if(code==='KeyF')run.flipBuffer=.30;
+}
+function control(code){
+  if(lost)return;
+  if(code==='KeyM'){toggleAudio();return}
+  if(code==='Enter'){ok();return}
+  if(mode==='garage'){kitKey(code);return}
+  if(mode==='goals'){
+    if(code==='Escape'||code==='KeyV')menu();
+    if(code==='ArrowLeft'||code==='ArrowRight')cycleGoals(code==='ArrowLeft'?-1:1);
+    return;
+  }
+  if(code==='KeyT'&&(mode==='menu'||mode==='ride')){toggleGhost();return}
+  if(mode==='help'){if(['Escape','KeyH'].includes(code))ok();return}
+  if(code==='KeyH'&&mode==='ride')pause();
+  if(code==='KeyH'&&(mode==='menu'||mode==='pause')){help();return}
+  if(mode==='menu'){
+    if(code==='KeyG')garage();
+    if(code==='KeyV')showGoals();
+    if(code==='ArrowLeft'||code==='KeyA')menu(course-1);
+    if(code==='ArrowRight'||code==='KeyD')menu(course+1);
+    if(code==='Space')start();
+  }else if(code==='KeyR')start();
+  else if(code==='Escape'&&mode==='finish')menu();
+  else if(code==='Escape'||code==='KeyP')pause();
+  else if(mode==='ride'){
+    keys.add(code);
+    triggerTrick(code);
+  }
+}
+$('start').onclick=start;$('prev').onclick=()=>menu(course-1);$('next').onclick=()=>menu(course+1);
+$('audio').onclick=toggleAudio;$('help').onclick=help;$('stop').onclick=pause;
+$('ok').onclick=ok;$('back').onclick=()=>menu();
+$('restart').onclick=start;$('rideHelp').onclick=help;
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.code==='Tab')return;
+  if((e.code==='Enter'||e.code==='Space')&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
+  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(!e.repeat)control(e.code);
+});
+window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('resize',layout);
+window.addEventListener('blur',()=>{keys.clear();if(mode==='ride')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='ride')pause()});
+let lost=false;
+$('world').addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  lost=true;
+  if(mode==='ride')pause();
+  $('error').textContent='Obnovujem 3D grafiku… Ak sa obraz nevráti, obnov stránku.';
+  $('error').hidden=false;
+});
+$('world').addEventListener('webglcontextrestored',()=>{
+  lost=false;$('error').hidden=true;
+  layout();renderer.render(scene,camera);
+});
+let previous=performance.now(),accumulator=0;
+function frame(now){
+  const dt=clamp((now-previous)/1000,0,.1);previous=now;
+  if(railGain){
+    const slide=enabled&&mode==='ride'&&!document.hidden&&run.rail&&run.d>=run.rail.d;
+    if(slide)metal.frequency.setTargetAtTime(740+run.speed*50,audio.currentTime,.06);
+    railGain.gain.setTargetAtTime(slide?.12:0,audio.currentTime,.035);
+  }
+  if(noiseGain)noiseGain.gain.setTargetAtTime(enabled&&mode==='ride'&&!document.hidden?
+    .014+run.speed*.0019+(run.air?0:Math.abs(run.lean)*.05+run.skid*.095+run.compress*.12):0,audio.currentTime,.07);
+  if(!lost&&(mode==='menu'||mode==='garage'||mode==='ride')){
+    clock+=dt;
+    if(mode==='ride'){
+      accumulator+=dt;
+      while(accumulator>=STEP&&mode==='ride'){
+        physics(STEP);accumulator-=STEP;
+      }
+      hud();
+    }
+    paint(dt,mode==='menu'||mode==='garage');
+  }
+  requestAnimationFrame(frame);
+}
+setupClub();menu();requestAnimationFrame(frame);

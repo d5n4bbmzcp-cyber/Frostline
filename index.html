@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a233d">
+  <title>Frostline — Snowboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <canvas id="world"></canvas>
+  <div id="shade"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="peaks" viewBox="0 0 52 34"><path fill="currentColor" d="M0 32 21 1l8 13-5 7-3-6L10 32zm16 0L35 4l17 28H40l-6-13-8 13z"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="go" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="gem" viewBox="0 0 20 24"><path fill="currentColor" stroke="none" d="M10 0 20 11 10 24 0 11z"/></symbol>
+    <symbol id="jacket" viewBox="0 0 24 24"><path d="M8 3H6L1 6l2 5 3-1v11h12V10l3 1 2-5-5-3h-2a4 4 0 0 1-8 0Z"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 22V2m1 1c5-4 9 4 15 0v11c-6 4-10-4-15 0"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="ring" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="9" stroke-width="4" stroke-dasharray="14 5"/></symbol>
+    <symbol id="ghostIcon" viewBox="0 0 24 24"><path d="M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3zM9 10v1m6-1v1"/></symbol>
+    <symbol id="rotate" viewBox="0 0 24 24"><path d="M20 5v6h-6m6 0a8 8 0 1 0-1 6"/></symbol>
+    <symbol id="roll" viewBox="0 0 28 24"><path d="m18 2 5 5-5 5m5-5h-9C7 7 3 10 3 14s4 7 11 7c5 0 9-2 10-5"/></symbol>
+    <symbol id="flip" viewBox="0 0 26 26"><path d="M14 4a9 9 0 1 0 7 7m-6-7-5-3m5 3-4 5m-6 15h17"/></symbol>
+    <symbol id="pop" viewBox="0 0 28 28"><path d="M14 19V4m-7 7 7-7 7 7M3 19l2 2c3 3 15 3 18 0l2-2"/></symbol>
+    <symbol id="glove" viewBox="0 0 28 28"><path d="M9 21c-3-3-6-6-6-8 0-2 2-3 4-1l2 2V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v5c0 3-2 5-3 7ZM9 24h13"/></symbol>
+  </svg>
+  <header>
+    <div id="brand"><svg><use href="#peaks"/></svg><span>SNOWBOARD &nbsp; / &nbsp; FREESTYLE</span></div>
+    <div id="tools">
+      <button id="ghostToggle" title="Súper podľa tvojej najrýchlejšej jazdy (T)" aria-label="Duch najrýchlejšej jazdy"><svg><use href="#ghostIcon"/></svg></button>
+      <button id="audio" aria-label="Zapnúť zvuk" title="Zvuk (M)"><svg><use href="#mute"/></svg></button>
+      <button id="help" aria-label="Ako hrať" title="Ako hrať (H)">?</button>
+      <button id="stop" aria-label="Pauza" title="Pauza (P)" hidden><svg><use href="#pause"/></svg></button>
+    </div>
+  </header>
+  <main id="menu">
+    <h1>FROST<span>LINE</span></h1>
+    <div class="select">
+      <div class="caption"><b id="routeNo"></b><span id="level"></span></div>
+      <div class="row">
+        <h2 id="route"></h2>
+        <div class="arrows">
+          <button id="prev" aria-label="Predošlá trať"><svg><use href="#left"/></svg></button>
+          <button id="next" aria-label="Ďalšia trať"><svg><use href="#right"/></svg></button>
+        </div>
+      </div>
+      <div class="meta"><span id="length"></span><i></i><span id="best"></span><span id="medal"></span></div>
+    </div>
+    <button class="primary" id="start">JAZDIŤ <svg><use href="#go"/></svg></button>
+    <div class="more">
+      <button id="openGarage"><svg><use href="#jacket"/></svg>Garáž <kbd>G</kbd></button>
+      <button id="openGoals" title="Výzvy (V)"><svg><use href="#flag"/></svg>Výzvy <span id="goalTotal"></span></button>
+    </div>
+    <div id="fastest"></div>
+  </main>
+  <aside id="garage" hidden>
+    <small>FROSTLINE &nbsp; / &nbsp; VÝBAVA</small>
+    <h2>Garáž</h2>
+    <div id="options"></div>
+    <div id="equipInfo"></div>
+    <button class="primary" id="equip">Použiť výbavu</button>
+    <button class="secondary" id="cancelEquip">Späť bez zmeny</button>
+  </aside>
+  <button id="rotateLook" hidden><svg><use href="#rotate"/></svg>Otočiť</button>
+  <footer id="hints"><span><kbd>←</kbd> <kbd>→</kbd> Výber trate</span><span><kbd>ENTER</kbd> Štart</span><span><kbd>H</kbd> Ako hrať</span></footer>
+  <div id="hud" hidden>
+    <div class="points"><small>SKÓRE</small><strong id="score"></strong><div><svg><use href="#gem"/></svg><span id="gems"></span> <svg class="ringIcon"><use href="#ring"/></svg> <span id="rings"></span> <b id="combo"></b></div></div>
+    <div id="reward"></div>
+    <div class="progress"><div><span id="runName"></span><span id="remaining"></span></div><div class="bar"><div id="fill"></div></div></div>
+    <div id="split" hidden></div>
+    <div class="speed"><strong id="velocity"></strong> KM/H</div>
+    <div id="flight" hidden>
+      <span id="jumpLabel">SKOK</span>
+      <strong id="height"></strong><small>m</small>
+      <strong id="airtime"></strong><small>s</small>
+    </div>
+    <div id="notice"></div>
+    <div id="railMeter" hidden>
+      <div class="railRow"><b id="railLabel"></b><span id="railKey"></span><strong id="railLength"></strong></div>
+      <div class="railBalance"><i id="railNeedle"></i></div>
+      <div class="railPath"><i id="railFill"></i></div>
+    </div>
+    <div id="tip"></div>
+    <div id="mobile" role="group" aria-label="Dotykové ovládanie">
+      <div id="stick" role="group" aria-label="Páčka na zatáčanie, zrýchlenie hore a brzdenie dole">
+        <svg id="stickFace" viewBox="0 0 132 132" aria-hidden="true">
+          <circle cx="66" cy="66" r="44" stroke-dasharray="1 6" opacity=".45"/>
+          <path d="m16 59-7 7 7 7m100-14 7 7-7 7"/>
+          <path id="upMark" d="m57 15 9-6 9 6m-18 6 9-6 9 6"/>
+          <path id="downMark" d="M57 114h18m-18 6h18"/>
+        </svg>
+        <div id="stickCap"></div>
+      </div>
+      <div id="actions" role="group" aria-label="Skok a triky">
+        <button data-key="KeyQ" aria-label="Otočka doľava"><svg><use href="#roll"/></svg>360°</button>
+        <button data-key="KeyF" aria-label="Salto"><svg><use href="#flip"/></svg>SALTO</button>
+        <button data-key="KeyE" aria-label="Otočka doprava"><svg><use href="#roll"/></svg>360°</button>
+        <button data-key="KeyX" aria-label="Chytiť dosku"><svg><use href="#glove"/></svg>GRAB</button>
+        <button data-key="Space" aria-label="Skok"><svg><use href="#pop"/></svg>SKOK</button>
+      </div>
+    </div>
+  </div>
+  <div id="veil" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="heading">
+      <small id="kicker"></small>
+      <h2 id="heading"></h2>
+      <div id="content"></div>
+      <button class="primary" id="ok"></button>
+      <div id="rideOptions">
+        <button class="secondary" id="restart">Odznova</button>
+        <button class="secondary" id="rideHelp">Ovládanie</button>
+      </div>
+      <button class="secondary" id="back">Späť na výber trate</button>
+    </section>
+  </div>
+  <div id="error" hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
+  <script src="vendor/three.min.js"></script>
+  <script src="mountain.js"></script>
+  <script src="physics.js"></script>
+  <script src="rider.js"></script>
+  <script src="ghost.js"></script>
+  <script src="freestyle.js"></script>
+  <script src="rails.js"></script>
+  <script src="rail-art.js"></script>
+  <script src="club.js"></script>
+  <script src="touch.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
