@@ -40,12 +40,12 @@ function makeGhost(scene){
     sample.setInt8(9,Math.round(r.bank*127));
     sample.setUint8(10,r.air?Math.round(255*clamp(r.clearance*.83,0,1)):0);
     sample.setUint8(11,Math.round(r.grab*255));
-    sample.setUint8(12,Math.round(Math.sin(Math.PI*clamp((r.hit-.52)/.76,0,1))*255));
-    sample.setUint8(13,Math.round(r.duck*255));
+    sample.setUint8(12,Math.round(fallPose(r.hit)*255));
+    sample.setUint8(13,Math.round(rideCrouch(r)*255));
     sample.setUint8(14,Math.round(r.compress*220));
     sample.setUint8(15,Math.round(r.brake*255));
-    sample.setUint8(16,Math.round(r.spin*256/TAU));
-    sample.setUint8(17,Math.round((r.flipAngle||0)*256/TAU));
+    sample.setUint8(16,Math.round(rideSpin(r)*256/TAU));
+    sample.setUint8(17,Math.round((rideFlip(r)||0)*256/TAU));
     recording.push(...new Uint8Array(sample.buffer));
   }
   function start(index,r){

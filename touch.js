@@ -61,7 +61,7 @@ function makeTouchControls(onTrick){
     // Presun palca z GRAB na otočku zachová úchop do zdvihnutia prsta.
     finger.key=key;
     if(key==='KeyX')finger.grab=true;
-    if(key==='Space'||key==='KeyF')onTrick(key);
+    if(key!=='KeyX')onTrick(key);
     sync();
   }
   actions.onpointerdown=e=>{
@@ -99,5 +99,6 @@ function touchGuide(){
     '<div>Silnejší odraz <b>SKOK</b></div><div>Otočka doľava alebo doprava <b>Drž 360°</b></div>'+
     '<p>Ľavým palcom posúvaj páčku. Čím ďalej ju potiahneš, tým prudšie zatočíš. Šikmým pohybom môžeš v oblúku aj zrýchliť alebo zabrzdiť.</p>'+
     '<p>Na konci modrej rampy ťukni na SKOK a posuň palec na SALTO. Na otočku s chytením dosky podrž GRAB a presuň palec na 360°.</p>'+
-    '<p>Na zábradlí jemne vyvažuj páčkou. V zelenej časti ťukni na SKOK.</p>';
+    '<p>Na zábradlí jemne vyvažuj páčkou. V zelenej časti ťukni na SKOK.</p>'+
+    '<p>Salto aj otočku začni pri odraze. Pri dopade musí doska smerovať pozdĺž jazdy. Odchýlka nad 35° znamená pád a koniec série.</p>';
 }

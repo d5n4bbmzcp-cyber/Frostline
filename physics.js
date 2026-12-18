@@ -5,6 +5,9 @@
 // Kratšie vlny kopca aj rampy majú navyše skutočný výškový profil.
 const STEP=1/120;
 const GRAVITY=12.8;
+// Od vrcholu skoku pribudne 18 % tiaže. Výška ani rýchlosť na vrchole neskočí.
+const EXTRA_FALL=GRAVITY*.18;
+const MAX_LANDING_ANGLE=35*Math.PI/180;
 const RAMP={length:7,width:2.65,rise:1.14};
 const rampGradient=2*RAMP.rise/RAMP.length;
 function rampHeight(remaining){
@@ -15,10 +18,16 @@ function heightSample(id,d){
   const k=1+id*.17;
   return k*(.85*Math.sin(.063*d)+.32*Math.sin(.091*d)-.57*Math.sin(.034*d));
 }
+// Trojmetrové uzly sú spoločné pre geometriu, kolízie aj snehové častice.
+const profileStart=-180;
+const profiles=courses.map((c,id)=>Float64Array.from(
+  {length:Math.ceil((c.length+300-profileStart)/3)+1},(_,i)=>heightSample(id,profileStart+i*3)
+));
 function hill(id,d){
   // Rovnaká lineárna interpolácia ako na vykreslených 3 m úsekoch.
   const a=Math.floor(d/3)*3;
-  return mix(heightSample(id,a),heightSample(id,a+3),(d-a)/3);
+  const table=profiles[id],i=(a-profileStart)/3;
+  return mix(table[i]??heightSample(id,a),table[i+1]??heightSample(id,a+3),(d-a)/3);
 }
 function slope(id,d){
   return (hill(id,d+1.4)-hill(id,d-1.4))/2.8;
@@ -32,16 +41,17 @@ function boardState(id){
     rail:null,balance:0,railQueued:false,railsDone:0,railMeters:0,
     compress:0,spring:0,hit:0,boost:0,burst:0,falling:false,airtime:0,peak:0,showJump:0,
     grab:0,grabbed:false,spin:0,spinTime:0,spinDir:0,turns:0,
-    camX:0,camY:hill(id,0),heading:0,camLift:0
+    camX:0,camY:hill(id,0),heading:0,camLift:0,brace:0,
+    cleanLandings:0,landingCue:0,crashReason:'',spinTap:0,flipTap:false
   };
 }
 
 function rideSnow(r,c,input,dt){
   // Náklon sa prenáša na hranu postupne. Prudké prehranenie vyvolá šmyk.
-  const steer=r.hit>.84?0:input.turn;
+  const steer=r.hit>0?0:input.turn;
   const edgeSpeed=steer===0?19:steer*r.edge<0?18:13;
   r.edge=ease(r.edge,steer,edgeSpeed,dt);
-  r.brake=ease(r.brake,Number(input.brake),10,dt);
+  r.brake=ease(r.brake,r.hit>0?0:Number(input.brake),10,dt);
   if(steer&&r.brake<.25)r.skidSide=Math.sign(steer);
   let theta=Math.atan2(r.dx,r.vd);
   const across=r.x-piste(course,r.d);
@@ -72,7 +82,7 @@ function rideSnow(r,c,input,dt){
   const braking=r.brake*13*clamp((r.speed-5)/8,0,1);
   // Po páde pomôže pri nízkej rýchlosti krátke rozbehnutie.
   const recovery=clamp((16-r.speed)*.52,0,5)*(1-r.brake);
-  const drive=r.hit>.82?0:downhill+recovery+(r.boost>0?3.7:0);
+  const drive=r.hit>0?0:downhill+recovery+(r.boost>0?3.7:0);
   r.speed=clamp(r.speed+dt*(drive-drag-scrape-braking),5.4,40);
   r.vd=r.speed*Math.cos(theta);
   r.dx=r.speed*Math.sin(theta);
@@ -84,6 +94,7 @@ function rideSnow(r,c,input,dt){
 
 function launch(r,vertical,fromRamp){
   r.airtime=0;r.peak=0;r.showJump=0;
+  r.landingCue=0;r.brace=0;r.spinTap=0;r.flipTap=false;
   r.didFlip=false;r.flipping=false;r.flipAngle=0;
   r.air=true;r.falling=false;r.vy=vertical;r.buffer=0;r.burst=54;
   r.grabbed=false;r.turns=0;r.spin=0;r.spinDir=0;r.spinTime=0;
@@ -96,13 +107,21 @@ function launch(r,vertical,fromRamp){
   r.pop=0;
 }
 
+function fallTime(vy,dt){
+  return Math.max(0,dt-Math.max(0,vy)/GRAVITY);
+}
+function advanceHeight(r,dt){
+  // Ak vrchol leží uprostred kroku, silnejšie zrýchlenie pôsobí iba po ňom.
+  const down=fallTime(r.vy,dt);
+  r.y+=dt*(r.vy-.5*GRAVITY*dt)-.5*EXTRA_FALL*down*down;
+  r.vy-=GRAVITY*dt+EXTRA_FALL*down;
+}
 function fly(r,input,dt){
   // Po odraze sa zachová vodorovná hybnosť. Vo vzduchu je dovolená
   // iba jemná korekcia smeru, aby sa dalo doladiť miesto dopadu.
   r.airtime+=dt;
   if(r.falling){
-    r.y+=dt*(r.vy-.5*GRAVITY*dt);
-    r.vy-=GRAVITY*dt;
+    advanceHeight(r,dt);
     r.pitch=ease(r.pitch,Math.atan(r.grade),10,dt);
     return;
   }
@@ -119,19 +138,18 @@ function fly(r,input,dt){
     say('SUPER ODRAZ',.58);tone(325,.16);
   }
   r.latePop=Math.max(0,r.latePop-dt);
-  r.y+=dt*(r.vy-.5*GRAVITY*dt);
-  r.vy-=GRAVITY*dt;
+  advanceHeight(r,dt);
 }
 
-// Priesečník balistickej dráhy s profilom svahu. Otočka sa spustí
-// iba vtedy, keď ostáva čas na návrat do stabilného postoja.
+// Predpoveď dotyku musí používať rovnaký oblúk ako samotný let.
 function remainingFlight(r){
   const v=r.vy-r.vd*slope(course,r.d);
   let t=(v+Math.sqrt(Math.max(0,v*v+2*GRAVITY*r.clearance)))/GRAVITY;
   for(let i=0;i<3;i++){
     const d=r.d+t*r.vd;
-    const err=r.y+r.vy*t-.5*GRAVITY*t*t-hill(course,d);
-    const closing=GRAVITY*t-r.vy+slope(course,d)*r.vd;
+    const down=fallTime(r.vy,t);
+    const err=r.y+r.vy*t-.5*GRAVITY*t*t-.5*EXTRA_FALL*down*down-hill(course,d);
+    const closing=GRAVITY*t+EXTRA_FALL*down-r.vy+slope(course,d)*r.vd;
     if(closing>.5)t=clamp(t+err/closing,0,2.4);
   }
   return t;
@@ -140,9 +158,12 @@ function tricks(r,input,dt){
   const left=remainingFlight(r);
   flipStep(r,left,dt);
   const duration=input.grab ? .515 : .575;
-  if(input.spin&&!r.spinDir&&left>duration+.025){
-    r.spinDir=input.spin;r.spinTime=0;r.spinDuration=duration;
+  // Držanie nedá pokyn na ďalšiu nebezpečnú otočku. Nové stlačenie áno.
+  const spin=r.spinTap||input.spin;
+  if(spin&&!r.spinDir&&(left>duration+.035||(r.spinTap&&left>.14))){
+    r.spinDir=spin;r.spinTime=0;r.spinDuration=duration;
   }
+  r.spinTap=0;
   if(r.spinDir){
     r.spinTime=Math.min(1,r.spinTime+dt/r.spinDuration);
     r.spin=r.spinDir*TAU*(.5-.5*Math.cos(Math.PI*r.spinTime));
@@ -151,21 +172,41 @@ function tricks(r,input,dt){
   r.grab=ease(r.grab,input.grab&&left>.16?1:0,15,dt);
   if(r.grab>.76)r.grabbed=true;
   const alpha=Math.atan2(r.vy,r.vd);
-  r.pitch=ease(r.pitch,mix(Math.atan(r.grade),alpha,clamp(left*4,0,1)),10,dt);
+  r.pitch=ease(r.pitch,mix(Math.atan(r.grade),alpha,clamp((left-.06)*4,0,1)),left<.2?18:10,dt);
+  const prepare=r.vy<r.vd*r.grade ? .5*clamp((.26-left)/.2,0,1) : 0;
+  r.brace=ease(r.brace,prepare,20,dt);
 }
 
-function contact(r,surface,grade){
+function angleError(angle){
+  return Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)));
+}
+function landingFault(r,ontoRail){
+  // Zodpovedá orientácii spin.rotation.y v rider.js. Samotné držanie
+  // smeru v oblúku nie je chyba, rozhoduje smer rýchlosti pri dotyku.
+  if(angleError(r.flipAngle||0)>MAX_LANDING_ANGLE)return 'Nedotočené salto';
+  if(angleError(r.spin)>MAX_LANDING_ANGLE)return 'Nedotočená otočka';
+  if(!ontoRail&&angleError(r.boardYaw-r.spin-Math.atan2(r.dx,r.vd))>MAX_LANDING_ANGLE)
+    return 'Doska naprieč';
+  return '';
+}
+function contact(r,surface,grade,ontoRail=false){
   const impact=Math.max(0,r.vd*grade-r.vy);
+  const fault=!r.falling&&landingFault(r,ontoRail);
   r.y=surface;r.vy=0;r.air=false;r.latePop=0;
+  r.pitch=Math.atan(grade);
+  if(fault){
+    crash(fault);
+    return false;
+  }
   // Tlmená pružina simuluje prácu nôh pri pristátí.
   r.spring+=clamp(impact*2.9,5,39);
   r.burst=Math.round(clamp(impact*9,22,125));
   const loss=clamp((impact-6)*.012+Math.abs(r.lean)*.034,0,.15);
   r.dx*=1-loss;r.vd*=1-loss;
-  r.pitch=Math.atan(grade);
   if(!r.falling){r.showJump=1.6;land()}
   r.flipping=false;r.flipAngle=0;
   r.falling=false;
+  return true;
 }
 
 function stepBoard(r,c,input,dt){
@@ -175,9 +216,10 @@ function stepBoard(r,c,input,dt){
     settleBoard(r,dt);
     return;
   }
-  r.duck=ease(r.duck,!input.brake&&!r.air?Number(input.tuck):0,7,dt);
+  if(!r.air)r.brace=ease(r.brace,0,15,dt);
+  r.duck=ease(r.duck,!input.brake&&!r.air&&!r.hit?Number(input.tuck):0,7,dt);
   // Na rampe sa stlačenie medzerníka prenesie až na hranu odrazu.
-  if(r.buffer>0&&!r.air&&r.hit<.42){
+  if(r.buffer>0&&!r.air&&!r.hit){
     if(r.ramp){
       const seconds=(r.ramp.d-r.d)/Math.max(1,r.vd);
       r.pop=clamp(1-Math.max(0,seconds-.055)*4.3,.16,1);

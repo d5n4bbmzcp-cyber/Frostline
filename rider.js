@@ -306,17 +306,17 @@ function makeRider(parent) {
     const landing=menu?0:state.compress;
     const brake=menu?0:state.brake;
     const bounce=Math.sin(t*5)*(menu?.021:.008);
-    const bend=clamp(grab+duck*.71+.31*brake,0,1);
+    const bend=clamp(grab+duck*.71+.31*brake+crash*.82,0,1);
     const bank=menu?0:state.bank;
     const slide=menu||air?0:clamp((state.boardYaw-.91)*3.6,0,1)*(1-brake);
     spin.rotation.order='YZX';
     // Pozdĺžna os dosky je lokálna os X. Pri položení na hranu
     // sa jej stred zdvíha, takže hrana zostáva v kontakte so snehom.
     spin.rotation.y=menu?.58-lean*.59:Math.PI/2-state.boardYaw+angle;
-    spin.rotation.z=air*.18+grab*.42+crash*1.24;
-    spin.rotation.x=bank-air*.23+grab*.24;
+    spin.rotation.z=(air*.18+grab*.42)*(1-crash);
+    spin.rotation.x=mix(bank-air*.23+grab*.24,1.56,crash);
     const lift=.207*Math.abs(Math.sin(bank))-.031*Math.cos(bank);
-    spin.position.y=crash*.68+grab*.12+(menu?0:lift);
+    spin.position.y=mix(grab*.12+(menu?0:lift),.22,crash);
     body.rotation.y=menu?-.85:-.76+state.boardYaw*.25;
     body.rotation.z=-lean*(menu?.43:.19+.18*slide)-.11*air+.04*Math.sin(t*2);
     body.rotation.x=-.18-bend*.42-.28*landing-.14*air-bank*.58;
@@ -334,7 +334,7 @@ function makeRider(parent) {
         .514-.076*flex,-.137-.067*flex-.044*bank);
       link(shin,ankle,knee.position);
       link(thigh,knee.position,hip);
-      arms[j].rotation.z=-.1*s+lean*.35+.09*Math.sin(t*3+j)+air*s*.44-(j?1.57:0)*grab-.35*s*(landing+duck)+slide*s*.64;
+      arms[j].rotation.z=-.1*s+lean*.35+.09*Math.sin(t*3+j)+air*s*.44-(j?1.57:0)*grab-.35*s*(landing+duck)+slide*s*.64+.37*s*crash;
       arms[j].rotation.y=s*.15+.31*lean;
     }
     head.rotation.y=(menu?-1.49:-.82+state.boardYaw*.55)+.12*lean+.09*Math.sin(t*2);
@@ -372,23 +372,28 @@ function makePowder(scene){
   const attr=new T.BufferAttribute(data,3);geo.setAttribute('position',attr);
   const mat=new T.PointsMaterial({color:0xffffff,size:.078,transparent:true,opacity:.88});
   const cloud=new T.Points(geo,mat);cloud.frustumCulled=false;scene.add(cloud);
-  const particles=[];let cursor=0;
+  // Pevný zásobník: pri náraze netreba naraz vytvoriť stovky objektov.
+  const particles=Array.from({length:n},()=>({x:0,y:0,z:0,age:1,vx:0,vy:0,vz:0}));
+  let cursor=0;
   return (dt,x,d,amount,lean,burst,y=0)=>{
     const count=Math.floor(amount*dt*240+Math.random())+burst;
     for(let i=0;i<count;i++){
       const dir=lean>0?-1:1;
-      particles[cursor]={x:x+(Math.random()-.5)*.76,y:y+.076,z:-d,age:0,
-        vx:(Math.random()-.5)*4+dir*Math.abs(lean)*3,vy:Math.random()*(burst?6:3.3),
-        vz:Math.random()*4+1};
+      const p=particles[cursor];
+      p.x=x+(Math.random()-.5)*.76;p.y=y+.076;p.z=-d;p.age=0;
+      p.vx=(Math.random()-.5)*(burst>150?7:4)+dir*Math.abs(lean)*3;
+      p.vy=Math.random()*(burst?6:3.3);
+      p.vz=Math.random()*4+1;
       cursor=(cursor+1)%n;
     }
-    particles.forEach((p,i)=>{
-      if(p.age>.85)return;
+    for(let i=0;i<n;i++){
+      const p=particles[i];
+      if(p.age>.85)continue;
       p.age+=dt;
       p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*p.vz;p.vy-=dt*11;
       if(p.age>.85||p.y<hill(course,-p.z)){p.age=1;p.y=-500}
       attr.setXYZ(i,p.x,p.y,p.z);
-    });
+    }
     attr.needsUpdate=true;
   };
 }

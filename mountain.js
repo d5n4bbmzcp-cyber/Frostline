@@ -181,6 +181,12 @@ function material(color,flat=false) {
   return palette.get(key);
 }
 const cube=new T.BoxGeometry(1,1,1), globe=new T.SphereGeometry(1,14,10);
+// Tieto geometrie používajú viaceré úseky svahu naraz.
+const sharedGeometry=new Set([cube,globe]);
+function keepGeometry(geometry){
+  sharedGeometry.add(geometry);
+  return geometry;
+}
 function node(parent,x=0,y=0,z=0){
   const n=new T.Group();parent.add(n);n.position.set(x,y,z);return n;
 }
@@ -203,11 +209,12 @@ function pipe(parent,col,from,to,r1,r2=r1,sides=10) {
 }
 
 // Zoskupenie statických trojuholníkov obmedzí počet volaní WebGL aj v hustom lese.
+const triangleTint=new T.Color();
 class Batch {
   constructor(){this.xyz=[];this.rgb=[]}
   tri(a,b,c,color){
     this.xyz.push(...a,...b,...c);
-    const v=color.isColor?color:new T.Color(color);
+    const v=color.isColor?color:triangleTint.set(color);
     for(let i=0;i<3;i++) this.rgb.push(v.r,v.g,v.b);
   }
   quad(a,b,c,d,col,other=col){this.tri(a,b,c,col);this.tri(a,c,d,other)}
@@ -460,7 +467,7 @@ function lift(parent,id,d){
 function disposeGroup(root){
   const permanent=new Set(palette.values());
   root.traverse(o=>{
-    if(o.geometry && o.geometry!==cube && o.geometry!==globe) o.geometry.dispose();
+    if(o.geometry&&!sharedGeometry.has(o.geometry))o.geometry.dispose();
     if(o.material && !permanent.has(o.material)){
       o.material.map?.dispose();
       o.material.dispose();

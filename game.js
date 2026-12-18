@@ -14,6 +14,7 @@ const shadow=new T.Mesh(new T.CircleGeometry(1,24),
   new T.MeshBasicMaterial({color:0x274b89,transparent:true,opacity:.38}));
 scene.add(shadow);shadow.rotation.x=-Math.PI/2;
 const snowData=new Float32Array(660*3);
+const drift=Float32Array.from({length:snowData.length/3},(_,i)=>1.9+Math.sin(i));
 for(let i=0;i<snowData.length;i++)snowData[i]=Math.random()*40;
 const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(snowData,3));
 const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xffffff,size:.048,transparent:true,opacity:.8}));
@@ -26,6 +27,7 @@ try{records=records.map((_,i)=>Math.max(0,parseInt(localStorage.getItem('frostli
 catch{canSave=false}
 const keys=new Set();
 const touch=makeTouchControls(triggerTrick);
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const medals=['Bronz','Striebro','Zlato'];
 const goals=[[3000,7000,14000],[4000,9500,18000],[5000,12000,22000],[6000,16000,32000]];
 function medal(score){
@@ -138,6 +140,8 @@ function finishGate(group,c){
   const plane=new T.Mesh(new T.PlaneGeometry(7,1.82),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));
   plane.position.set(0,6.57,.32);gate.add(plane);
 }
+const gemOuter=keepGeometry(new T.OctahedronGeometry(.56));
+const gemInner=keepGeometry(new T.OctahedronGeometry(.42));
 function addSection(s){
   const group=node(world), b=new Batch(), c=courses[course];
   createSection(group,course,s);
@@ -152,8 +156,8 @@ function addSection(s){
     else if(e.type==='ring'){buildRing(group,e);rings.push(e)}
     else if(e.type==='gem'){
       e.obj=node(group,x,1.12,z);
-      shape(e.obj,new T.OctahedronGeometry(.56),0xffae05,0,0,0,.76,1.21,.76,true);
-      shape(e.obj,new T.OctahedronGeometry(.42),0xffec54,0,.07,0,.89,1.31,.89,true).rotation.y=.785;
+      shape(e.obj,gemOuter,0xffae05,0,0,0,.76,1.21,.76,true);
+      shape(e.obj,gemInner,0xffec54,0,.07,0,.89,1.31,.89,true).rotation.y=.785;
       b.oval(x,.026,z,.34,.22,c.shade);
       gems.push(e);
     }else{
@@ -242,6 +246,7 @@ function start(){
   accumulator=0;
   resetWorld();
   run.rails=events.filter(e=>e.type==='rail');
+  run.ramps=events.filter(e=>e.type==='ramp');
   club.last=course;saveClub();ghost.start(course,run);
   run.maxRings=events.filter(e=>e.type==='ring').length;
   run.maxGems=events.filter(e=>e.type==='gem').length;
@@ -262,6 +267,7 @@ function help(){
     '<div>Salto pri dostatočne dlhom skoku <b>F</b></div><div>Osobný súper <b>T</b></div>'+
     '<div>Chytenie dosky <b>Drž X</b></div><div>Pauza a reštart <b>P &nbsp; / &nbsp; R</b></div>'+
     '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
+    '<p>Salto aj otočku začni pri odraze. Pri dopade smeruj doskou pozdĺž jazdy. Odchýlka nad 35° alebo nedotočený trik ukončí sériu.</p>'+
     '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>',
     'Rozumiem');
 }
@@ -288,7 +294,7 @@ function finish(){
     '<div>Časový bonus <b>+'+num(bonus)+'</b></div><div>Kryštály <b>'+r.gems+' / '+r.maxGems+'</b></div>'+
     '<div>Kruhy <b>'+r.rings+' / '+r.maxRings+'</b></div>'+
     '<div>Zábradlia <b>'+r.railsDone+' / '+r.rails.length+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
-    '<div>Triky <b>'+r.tricks+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
+    '<div>Triky <b>'+r.tricks+'</b></div><div>Čisté dopady <b>'+r.cleanLandings+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
     completed+(!canSave||!ghost.persisted()?'<p>Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.</p>':''),'Ďalšia trať');
   [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
 }
@@ -301,20 +307,28 @@ function earn(value){
   const points=value*r.combo;
   r.score+=points;r.chain++;return points;
 }
-function crash(){
+function crash(reason=''){
   const r=run;
   if(r.hit>0)return;
-  r.rail=null;r.railQueued=false;
+  r.rail=null;r.railQueued=false;r.ramp=null;
+  r.crashReason=reason;r.landingCue=0;
+  r.tumbleYaw=Math.atan2(Math.sin(r.spin),Math.cos(r.spin));
+  r.tumbleFlip=Math.atan2(Math.sin(r.flipAngle),Math.cos(r.flipAngle));
+  r.brace=0;r.spinTap=0;r.flipTap=false;
   // Po zásahu vo vzduchu doska ďalej klesá až na sneh.
   r.falling=r.air;r.showJump=0;r.flipping=false;r.didFlip=false;r.flipAngle=0;r.flipBuffer=0;
   r.vy=Math.min(r.vy,0);r.grab=0;r.spin=0;r.spinDir=0;r.turns=0;
   r.pop=0;r.latePop=0;r.buffer=0;r.grabbed=false;
-  r.hit=1.28;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
-  r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=120;
-  r.boost=0;say('PÁD',.69);tone(83,.32,0,'triangle');
+  r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
+  r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
+  r.spring=0;r.compress=0;r.ringFlash=0;
+  r.boost=0;say('PÁD',.91);tone(83,.32,0,'triangle');
 }
 function land(){
   const r=run;
+  if(r.airtime>.35&&r.peak>=1){
+    r.cleanLandings++;r.landingCue=.85;
+  }
   r.grab=0;
   const tricks=[];
   if(r.didFlip){
@@ -338,7 +352,8 @@ function physics(dt){
   const r=run,c=courses[course];
   if(r.ready>0){r.ready-=dt;if(r.ready<=0)say('ŠTART',.62);return}
   r.seconds+=dt;
-  for(const name of ['hit','notice','boost','showJump','flipBuffer','ringFlash'])r[name]=Math.max(0,r[name]-dt);
+  for(const name of ['hit','notice','boost','showJump','flipBuffer','ringFlash','landingCue'])r[name]=Math.max(0,r[name]-dt);
+  if(r.hit<1e-8)r.hit=0;
   const input={
     turn:clamp(touch.turn+Number(held('ArrowRight','KeyD'))-Number(held('ArrowLeft','KeyA')),-1,1),
     brake:held('ArrowDown','KeyS')?1:touch.brake,tuck:held('ArrowUp','KeyW')?1:touch.tuck,
@@ -346,8 +361,8 @@ function physics(dt){
   };
   const old=r.d,oldX=r.x,oldH=r.clearance;
   // Vstup na rampu vedie cez jej spodnú hranu, nie cez zvislý bok.
-  if(!r.ramp&&!r.air){
-    const entry=events.find(e=>e.type==='ramp'&&!e.done&&e.d>=r.d&&
+  if(!r.ramp&&!r.air&&!r.hit){
+    const entry=r.ramps.find(e=>!e.done&&e.d>=r.d&&
       e.d-r.d<=RAMP.length+r.vd*dt&&e.d-r.d>=RAMP.length-1.05&&
       Math.abs(r.x-e.x)<=RAMP.width);
     if(entry)r.ramp=entry;
@@ -358,7 +373,7 @@ function physics(dt){
       if(r.d>=e.d-RAIL.lead&&r.d<e.end)meetRail(r,e,old,oldX,oldH);
       continue;
     }
-    if(e.done||e.d<old||e.d-r.d>RAMP.length)continue;
+    if(e.done||e.d<old||e.d-r.d>RAMP.length||r.hit)continue;
     const dx=Math.abs(r.x-e.x);
     if(e.type==='ramp'&&!r.ramp&&dx<=RAMP.width&&r.d<e.d){
       const h=rampHeight(e.d-r.d);
@@ -371,7 +386,9 @@ function physics(dt){
         r.speed=Math.hypot(r.dx,r.vd);
         r.burst+=14;
       }else if(r.clearance<=h&&r.vy<=r.vd*grade&&r.air){
-        contact(r,hill(course,r.d)+h,grade);r.ramp=e;r.clearance=h;
+        if(contact(r,hill(course,r.d)+h,grade))r.ramp=e;
+        else r.air=r.falling=true;
+        r.clearance=h;
         r.speed=Math.hypot(r.dx,r.vd);
       }else if(!r.air&&h<=.08){
         r.ramp=e;r.y=hill(course,r.d)+h;r.clearance=h;
@@ -396,36 +413,48 @@ function physics(dt){
   r.d=Math.min(c.length,r.d);ghost.step(r);
   if(r.d>=c.length)finish();
 }
+// Stále hodnoty (napr. skóre a počty) netreba znovu zapisovať každý snímok.
+function hudText(id,value){
+  const el=$(id);
+  if(el.textContent!==value)el.textContent=value;
+}
 function hud(){
   const r=run,c=courses[course];
   updateSplit(r);
   railDisplay(r);
   $('notice').hidden=!!r.rail;
-  $('score').textContent=num(r.score);
-  $('rings').textContent=r.rings+' / '+r.maxRings;
-  $('hud').style.setProperty('--flash',String((r.ringFlash/.68)**2));
-  $('gems').textContent=r.gems+' / '+r.maxGems;
-  $('combo').textContent=r.combo>1?r.combo+'×':'';
-  $('remaining').textContent=Math.ceil(c.length-r.d)+' m';
+  hudText('score',num(r.score));
+  hudText('rings',r.rings+' / '+r.maxRings);
+  if(r.ringFlash||$('hud').style.getPropertyValue('--flash')!=='0')
+    $('hud').style.setProperty('--flash',String((r.ringFlash/.68)**2));
+  hudText('gems',r.gems+' / '+r.maxGems);
+  hudText('combo',r.combo>1?r.combo+'×':'');
+  hudText('remaining',Math.ceil(c.length-r.d)+' m');
   $('fill').style.width=(r.d/c.length*100)+'%';
-  $('velocity').textContent=Math.round(r.speed*3.6);
+  hudText('velocity',String(Math.round(r.speed*3.6)));
+  const badge=$('landing'),failed=r.hit>0&&!!r.crashReason;
+  badge.hidden=!!r.rail||(!failed&&r.landingCue<=0);
+  if(!badge.hidden){
+    badge.classList.toggle('miss',failed);
+    hudText('landingText',failed?r.crashReason:'Čistý dopad!');
+  }
   $('flight').hidden=!(r.showJump>0||(r.air&&!r.falling));
   if(!$('flight').hidden){
-    $('jumpLabel').textContent=r.air?'SKOK':'MAX.';
-    $('height').textContent=(r.air?r.clearance:r.peak).toFixed(1).replace('.',',');
+    hudText('jumpLabel',r.air?'SKOK':'MAX.');
+    hudText('height',(r.air?r.clearance:r.peak).toFixed(1).replace('.',','));
     $('airtime').textContent=r.airtime.toFixed(2).replace('.',',');
   }
-  if(r.ready>0)$('notice').textContent='PRIPRAV SA';
-  else if(r.notice===0)$('notice').textContent=r.air&&r.turns? (r.turns*360)+'°':'';
+  if(r.ready>0)hudText('notice','PRIPRAV SA');
+  else if(r.notice===0)hudText('notice',r.air&&r.turns? (r.turns*360)+'°':'');
   if(touch.enabled)return;
-  const nearRamp=events.find(e=>e.type==='ramp'&&e.d>r.d&&e.d-r.d<21&&Math.abs(r.x-e.x)<4);
+  const nearRamp=r.ramps.find(e=>e.d>r.d&&e.d-r.d<21&&Math.abs(r.x-e.x)<4);
   const nearRail=r.rails.find(e=>e.d-RAIL.lead>r.d&&e.d-r.d<36);
-  $('tip').textContent=r.falling?'Po páde pokračuješ automaticky':
+  hudText('tip',r.hit?'Po páde pokračuješ automaticky':
     r.rail?'V zelenej časti stlač medzerník':
     r.air?'Q / E   Otočka   ·   F   Salto   ·   X   Grab':
     nearRail?'Zábradlie   ·   Nájdi oranžové šípky':
     nearRamp?'Koniec rampy   ·   Medzerník + F':
-    r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':r.hit>.6?'Po páde pokračuješ automaticky':'';
+    r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':'');
 }
 function paint(dt,preview){
   const r=run;
@@ -438,14 +467,13 @@ function paint(dt,preview){
   const angle=preview?0:r.pitch;
   rider.root.position.set(x,y+.008,-d);
   rider.root.rotation.set(angle,preview?-heading:0,0,'XYZ');
-  rider.pose(clock,lean,air,preview?0:r.spin,preview?0:r.grab,
-    preview?0:Math.sin(Math.PI*clamp((r.hit-.52)/.76,0,1)),preview,
-    preview?0:r.duck,preview?null:r);
+  rider.pose(clock,lean,air,preview?0:rideSpin(r),preview?0:r.grab,
+    preview?0:fallPose(r.hit),preview,preview?0:rideCrouch(r),preview?null:r);
   if(mode==='garage'){
     rotation=ease(rotation,rotationGoal,7,dt);
     rider.root.rotateY(rotation);
   }
-  if(!preview)applyFlip(rider.root,r.flipAngle);
+  if(!preview)applyFlip(rider.root,rideFlip(r));
   if(!preview&&mode==='ride')ghost.paint(r,club.showGhost);
   const clearance=preview||!r.air?0:r.clearance;
   const onRamp=!preview&&(r.ramp||r.rail);
@@ -462,7 +490,9 @@ function paint(dt,preview){
   }else{
     const direction=Math.atan2(r.dx,r.vd);
     r.heading=ease(r.heading,heading*.65+direction*.29,5.4,dt);
-    r.camX=ease(r.camX,x+.048*r.dx,10,dt);
+    // Na úzkom displeji drž v zábere aj hlavu jazdca pri páde na bok.
+    const fallFocus=camera.aspect<1&&r.hit ? .73*fallPose(r.hit) : 0;
+    r.camX=ease(r.camX,x+.048*r.dx+fallFocus,10,dt);
     // Vysoký skok ostane v zábere aj pri prudšom zlome svahu.
     const follow=.7+.13*clamp((clearance-2)/3.4,0,1);
     r.camY=ease(r.camY,y-(1-follow)*clearance+.034*Math.max(0,r.vy),12,dt);
@@ -471,6 +501,12 @@ function paint(dt,preview){
     const camY=2.86+r.camY-.12*r.camLift;
     camera.position.set(r.camX-Math.sin(r.heading)*dist,camY,-d+Math.cos(r.heading)*dist);
     camera.rotation.set(-.174+.4*r.grade,-r.heading,-lean*.029,'YXZ');
+    if(r.hit>.72&&!reducedMotion.matches){
+      const age=1-r.hit,k=(1-age/.28)**2;
+      camera.position.x+=.105*k*Math.cos(63*age);
+      camera.position.y+=.074*k*Math.sin(81*age);
+      camera.rotation.z+=.019*k*Math.sin(52*age);
+    }
     const fov=ease(camera.fov,54+clamp((r.speed-17)*.28,0,6),4,dt);
     if(Math.abs(camera.fov-fov)>.002){camera.fov=fov;camera.updateProjectionMatrix()}
     const grounded=!r.air&&!r.ramp&&!r.rail;
@@ -482,7 +518,7 @@ function paint(dt,preview){
   const pos=snowGeo.attributes.position;
   for(let i=0;i<pos.count;i++){
     const u=i*3;
-    snowData[u]=(snowData[u]+dt*(1.9+Math.sin(i)))%40;
+    snowData[u]=(snowData[u]+dt*drift[i])%40;
     snowData[u+1]=(snowData[u+1]+40-dt*(1.35+i%4*.53))%40;
     snowData[u+2]=(snowData[u+2]+dt*(preview?2:r.vd))%40;
   }
@@ -500,8 +536,10 @@ function ok(){
   else if(mode==='menu')start();
 }
 function triggerTrick(code){
+  if(run.hit>0||run.falling)return;
   if(code==='Space')run.buffer=.16;
-  if(code==='KeyF')run.flipBuffer=.30;
+  if(code==='KeyF'){run.flipBuffer=.30;run.flipTap=run.air}
+  if(run.air&&(code==='KeyQ'||code==='KeyE'))run.spinTap=code==='KeyQ'?-1:1;
 }
 function control(code){
   if(lost)return;

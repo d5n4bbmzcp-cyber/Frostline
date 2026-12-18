@@ -21,6 +21,7 @@ Spúšťač sprístupní iba súbory na hranie v miestnej sieti. Pri každom spu
 - **Ľavá páčka** ovláda smer aj rovnováhu. Potiahni ju hore na zrýchlenie alebo dole na brzdenie. Šikmý pohyb spojí oblúk so zmenou rýchlosti. Pustením ju vrátiš do stredu.
 - **Pravým palcom** ťukni na SKOK tesne pred koncom rampy a plynulo presuň prst na SALTO. Podržaním ľavého alebo pravého tlačidla 360° určíš smer otáčania.
 - **GRAB** chytí dosku. Podrž ho a bez zdvihnutia prsta prejdi na 360°. Úchop zostane aktívny až do pustenia prsta.
+- **Dopad** sa vyhodnotí automaticky. SALTO alebo 360° začni už pri odraze. Nové ťuknutie tesne nad zemou môže skončiť pádom.
 - **Pauza** v pravom hornom rohu ponúka opakovanie jazdy a návod. Po prepnutí do inej aplikácie sa jazda pozastaví.
 
 ## Prvá jazda
@@ -37,7 +38,7 @@ Spúšťač sprístupní iba súbory na hranie v miestnej sieti. Pri každom spu
 | ← → alebo A D | Oblúky a vyvažovanie na zábradlí |
 | ↑ ↓ alebo W S | Skrčenie na zrýchlenie a brzdenie šmykom |
 | Medzerník | Skok zo snehu, odraz na konci rampy alebo zoskok zo zábradlia |
-| F pri odraze | Salto |
+| F pri odraze | Salto. Pri neskorom stlačení ho nemusíš stihnúť dokončiť. |
 | Q alebo E | Otočka vo vzduchu |
 | X | Chytenie dosky vo vzduchu |
 | T | Zobrazenie alebo skrytie ducha |
@@ -51,6 +52,15 @@ Spúšťač sprístupní iba súbory na hranie v miestnej sieti. Pri každom spu
 | Esc v cieli | Výber trate |
 
 Zvuk je pri otvorení vypnutý. Zapneš ho aj ikonou reproduktora.
+
+## Čistý dopad
+
+Na prvej rampe v **Snehovom chráme** sa odraz medzerníkom alebo tlačidlom **SKOK**. Hneď začni salto cez **F** alebo **SALTO**. Pri klesaní pôsobí o 18 % väčšie tiažové zrýchlenie. Na otočku zostáva menej času, no výška odrazu sa nemení.
+
+- Pri dotyku so snehom sa smer dosky porovná so skutočným smerom jazdy. Aj v oblúku môžeš pristáť čisto. Pri odchýlke nad **35°**, prípadne pri nedotočenom salte alebo otočke mimo tejto tolerancie, jazdec spadne.
+- Ak držíš **Q**, **E** alebo **360°**, ďalšia otočka začne iba s dostatkom času. Nové stlačenie môže začať riskantný trik aj počas klesania. Na vyskúšanie pádu začni salto až v druhej polovici letu.
+- Po úspešnom skoku s výškou aspoň 1 m a letom dlhším ako 0,35 s sa ukáže **Čistý dopad!** Počet takýchto dopadov uvidíš v cieli.
+- Pri páde sa preruší séria a nezapočítajú sa triky z aktuálneho skoku. Dovtedy získané body ostanú. Jazdec sa za sekundu postaví. Ak máš v systéme zapnuté obmedzenie pohybu, kamera sa pri páde nezatrasie.
 
 ## Jazda po zábradlí
 

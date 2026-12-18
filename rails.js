@@ -47,7 +47,10 @@ function meetRail(r,e,oldD,oldX,oldH){
   const descending=r.vy<r.vd*(r.grade+(r.d<e.d?RAIL.height/RAIL.lead:0));
   const above=r.air&&descending&&oldH>=railHeight(e,oldD)&&r.clearance<=height&&Math.abs(offset)<=RAIL.width;
   if((front||above)&&r.hit<=0){
-    if(above)contact(r,hill(course,r.d)+height,r.grade);
+    if(above&&!contact(r,hill(course,r.d)+height,r.grade,true)){
+      r.air=r.falling=true;
+      return;
+    }
     r.rail=e;r.slideStart=Math.max(e.d,r.d);
     r.balance=clamp(offset*.52+(r.dx/r.vd-e.slopeX)*.62,-.82,.82);
     r.y=hill(course,r.d)+height;r.clearance=height;

@@ -180,6 +180,25 @@ main h1{margin-bottom:4.7vh}
 #split{position:absolute;top:calc(var(--edge) + 52px);left:50%;transform:translateX(-50%);background:#0e2645c9;color:#fff4ea;padding:5px 12px;border-radius:6px;font-size:15px;white-space:pre}
 #split.ahead{color:var(--lime)}
 #notice{font-size:clamp(26px,4.6vw,80px)}
+#landing{
+  position:absolute;top:calc(21% + clamp(26px,4.6vw,80px) + 10px);left:50%;
+  display:flex;align-items:center;gap:8px;white-space:nowrap;transform:translateX(-50%) skewX(-7deg);
+  padding:6px 14px 6px 9px;border-radius:6px;background:#082446ef;color:var(--lime);
+  font-size:clamp(12px,1.4vw,18px);letter-spacing:.8px;text-transform:uppercase;
+  animation:landIn .16s ease-out;
+}
+#landing svg{width:1.26em;height:1.26em;stroke:#0a233d;stroke-width:3;fill:none;stroke-linecap:round;border-radius:50%;background:var(--lime)}
+#landing.miss{color:#ffd2b6}
+#landing.miss svg{background:#ff935c}
+#landing:not(.miss) path,#landing.miss use{display:none}
+@keyframes landIn{from{opacity:0;transform:translate(-50%,7px) skewX(-7deg)}}
+@media(prefers-reduced-motion:reduce){#landing{animation:none}}
+@media(max-aspect-ratio:11/10){
+  #landing{top:calc(max(24%,var(--edge) + 155px) + min(6.3vw,40px) + 9px)}
+}
+@media(min-aspect-ratio:11/10) and (max-height:550px){
+  #landing{top:calc(var(--edge) + 66px + 4vw);padding:3px 9px;gap:5px;font-size:11px}
+}
 @media(max-height:700px){
  .more button{height:42px}
  #fastest{margin-top:6px;font-size:13px}
