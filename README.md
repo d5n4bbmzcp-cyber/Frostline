@@ -12,7 +12,7 @@ Vo VS Code môžeš otvoriť celý priečinok a použiť **Run → Start Debuggi
 
 ## Účet a online rebríčky
 
-1. Na [stránke hry](https://d5n4bbmzcp-cyber.github.io/Frostline/) vyber trať a režim. Hore ťukni na **pohár** a vyber **Vytvoriť účet**. Použi vlastný e-mail a nové heslo s aspoň ôsmimi znakmi. Registrácia je dobrovoľná.
+1. Na [stránke hry](https://d5n4bbmzcp-cyber.github.io/Frostline/) vyber **Freestyle** alebo **Lavína** a trať. Hore ťukni na **pohár** a vyber **Vytvoriť účet**. Použi vlastný e-mail a nové heslo s aspoň ôsmimi znakmi. Registrácia je dobrovoľná.
 2. V e-maile otvor overovací odkaz. Vráť sa do otvorenej hry a ťukni na **Skontrolovať overenie**. Ak si kartu zavrel alebo obnovil, prihlás sa znova. Prihlásenie ostáva iba v pamäti otvorenej hry.
 3. V cieli otvor **Online rebríček** a stlač **Odoslať** pri svojom výsledku. Vo Freestyle vyhráva najvyššie skóre, v Úniku pred lavínou najkratší čas úspešného úniku. Každá z deviatich tratí má dve samostatné tabuľky. Hra nikdy neodošle staré lokálne rekordy automaticky.
 
@@ -52,12 +52,20 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 
 ## Únik pred lavínou · Avalanche Escape
 
-Pod logom vyber **Únik pred lavínou** alebo stlač **L**. Vyber jednu z deviatich tratí a stlač **Jazdiť**. Na prvý pokus vyskúšaj **Slnečné sedlo**. Tlačidlo **Pravidlá** alebo kláves **V** otvorí návod.
+Pod logom vyber **Lavína** alebo stlač **L**. Vyber jednu z deviatich tratí a stlač **Jazdiť**. Na prvý pokus vyskúšaj **Slnečné sedlo**. Tlačidlo **Pravidlá** alebo kláves **V** otvorí návod.
 
 - Na štarte máš náskok 42 m. Prúd snehu sa rozbieha postupne, pri veľkom náskoku zrýchli. Na úzkych tratiach máš viac priestoru na brzdenie.
 - Náskok sleduj pod názvom trate. Pri 18 m sa ukazovateľ zmení na oranžový. Na snehu drž **W** alebo **↑**, na telefóne posuň páčku hore. Využi prelety kruhmi a plný adrenalín.
 - Po páde pokračuješ, kým ťa lavína nedobehne. Keď ťa dobehne, pokus končí. V cieli vyhrávaš, ak máš stále náskok. Stlač **Skúsiť znova** alebo **Enter** na opakovanie tej istej trate.
 - Každá trať si pamätá najdlhšiu vzdialenosť a po úspešnom dojazde najlepší čas. Skóre je v tomto režime informatívne. Výzvy, duch a rekordy vo Freestyle sú oddelené. Po novom otvorení hry je vybraný Freestyle.
+
+## Nekonečná jazda · Endless Ride
+
+Pod logom vyber **Nonstop** (v angličtine **Endless**) alebo v menu stlač **N**. Vyrazíš zo Slnečného sedla na trať bez cieľovej čiary. Hra dopĺňa po 300 metroch ďalšie úseky a staršie uvoľňuje. Pri každom pokuse dostaneš rovnakú zostavu prekážok, takže sa môžeš naučiť lepšiu stopu.
+
+- Kryštály ťa navigujú cez slalom, odrazy, kruhy a zábradlia. Postupne sa brány zužujú, tempo stúpa a môžu sa pridať padajúce stromy a balvany.
+- V hornej lište sleduj tri kosoštvorce života, číslo úseku a vzdialenosť. Po páde jeden život stratíš. Každá tretia brána je zelená a vráti jeden chýbajúci život. Po poslednom páde sa započíta vzdialenosť v okamihu pádu.
+- Rekord vzdialenosti sa ukladá lokálne pri prejazde bránou, pri odchode cez pauzu, reštarte a na konci jazdy. Výzvy, duch, ostatné rekordy aj online rebríčky zostanú oddelené. Na konci stlač **Enter** alebo **Skúsiť znova**. Prepnutie späť na Freestyle či Lavínu obnoví predtým vybranú trať.
 
 ## Prvá jazda
 
@@ -83,6 +91,7 @@ Pod logom vyber **Únik pred lavínou** alebo stlač **L**. Vyber jednu z deviat
 | X + S alebo X + ↓ | Tail Grab, úchop pätky |
 | T | Zobrazenie alebo skrytie ducha |
 | L v menu | Freestyle alebo Únik pred lavínou |
+| N v menu | Nekonečná jazda |
 | V v menu | Výzvy vo Freestyle alebo pravidlá úniku |
 | G v menu | Garáž |
 | P alebo Esc | Pauza a pokračovanie |
@@ -190,6 +199,7 @@ Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači ce
 - `game.js` spravuje vstup, kameru, kolízie, body a prekážky.
 - `language.js` spravuje slovenčinu, angličtinu a formátovanie čísel.
 - `adrenaline.js` vyhodnocuje tesné prejazdy, nabíjanie adrenalínu a farebnú stopu.
+- `endless.js` generuje úseky Nekonečnej jazdy, sleduje životy, brány a vzdialenosť.
 - `escape.js` spravuje samostatný režim Únik pred lavínou a jeho rekordy.
 - `hazards.js` riadi padajúce stromy a balvany. `avalanche.js` počíta pohyb lavíny v Polárnej noci.
 - `surfaces.js` spája vzhľad ľadu a prašanu s priľnavosťou dosky.

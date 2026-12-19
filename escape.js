@@ -17,15 +17,25 @@ const escapeGap=42;
 function chooseRide(escape){
   if(mode!=='menu')return;
   escapeSelected=escape;
+  if(endlessSelected){
+    endlessSelected=false;
+    menu(previousCourse);return;
+  }
   updateMenuLabels();
 }
 function updateRideChoice(){
-  $('freeRide').setAttribute('aria-pressed',String(!escapeSelected));
+  const special=escapeSelected||endlessSelected;
+  $('hints').firstElementChild.hidden=endlessSelected;
+  $('courseArrows').hidden=$('onlineToggle').hidden=endlessSelected;
+  $('menu').classList.toggle('endless',endlessSelected);
+  $('endlessRide').setAttribute('aria-pressed',String(endlessSelected));
+  $('freeRide').setAttribute('aria-pressed',String(!special));
   $('escapeRide').setAttribute('aria-pressed',String(escapeSelected));
   $('menu').classList.toggle('escape',escapeSelected);
   $('brandText').textContent=escapeSelected?'SNOWBOARD   /   '+escapeName().toUpperCase():'SNOWBOARD   /   FREESTYLE';
-  $('ghostToggle').hidden=$('openGoals').hidden=escapeSelected;
-  $('escapeInfo').hidden=!escapeSelected;
+  $('ghostToggle').hidden=$('openGoals').hidden=special;
+  $('escapeInfo').hidden=!special;
+  if(endlessSelected){endlessMenu();return}
   if(!escapeSelected)return;
   const best=escapeRecords[course];
   $('medal').textContent='';
@@ -51,7 +61,8 @@ function escapeGuide(){
 }
 function showEscapeInfo(){
   pausedFrom='menu';
-  dialog('help',labelFor(courses[course].name),escapeName(),escapeGuide(),tr('Rozumiem','Got it'));
+  dialog('help',labelFor(courses[course].name),endlessSelected?endlessName():escapeName(),
+    endlessSelected?endlessGuide():escapeGuide(),tr('Rozumiem','Got it'));
 }
 function beginEscape(r){
   r.avalanche={time:0,gap:escapeGap,front:-escapeGap,result:'',pressure:0,pulse:0};

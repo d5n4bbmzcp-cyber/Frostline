@@ -405,7 +405,7 @@ body:not([data-mode=menu]) #audioLabel,body:not([data-mode=menu]) #language{disp
 
 /* Prepínač zostáva pri výbere trate aj po návrate z výsledkov. */
 #rideChoice{
-  display:grid;grid-template-columns:1fr 1.53fr;gap:4px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
   padding:4px;border:1px solid #b6d6ec70;border-radius:11px;
   background:#061e38b8;margin-bottom:clamp(12px,2.4vh,24px)
 }
@@ -418,6 +418,12 @@ body:not([data-mode=menu]) #audioLabel,body:not([data-mode=menu]) #language{disp
 #rideChoice svg{width:24px;height:21px;stroke-width:2}
 #freeRide svg{stroke:none;color:var(--lime)}
 #escapeRide svg{color:#ffb36b}
+#endlessRide svg{color:#67efff}
+#rideChoice #endlessRide[aria-pressed=true],#menu.endless #start{background:#67efff}
+#menu.endless #start:hover{background:#a6f6ff}
+#menu.endless .caption b{color:#67efff}
+#menu.endless #route{font-size:min(3.55vw,6vh,42px)}
+@media(max-aspect-ratio:11/10){#menu.endless #route{font-size:min(8.7vw,5.3vh)}}
 #rideChoice button[aria-pressed=true]{color:var(--navy);background:var(--lime)}
 #rideChoice #escapeRide[aria-pressed=true]{background:#ffad66}
 #rideChoice button[aria-pressed=true] svg{color:inherit}
@@ -462,4 +468,10 @@ body:not([data-mode=menu]) #audioLabel,body:not([data-mode=menu]) #language{disp
 @media(max-height:550px),(max-width:480px){
   .touch #split.chase{font-size:11px;padding:4px 8px 7px}
   #split.chase::after{height:3px}
+}
+
+/* Na úzkej trati menu uprednostníme čitateľné názvy režimov. */
+#rideChoice button{padding-inline:2px;gap:4px}
+@media(min-aspect-ratio:11/10) and (max-width:1020px), (max-width:384px){
+  #rideChoice svg{display:none}
 }

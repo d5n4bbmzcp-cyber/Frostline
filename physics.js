@@ -24,10 +24,22 @@ const profileStart=-180;
 const profiles=courses.map((c,id)=>Float64Array.from(
   {length:Math.ceil((c.length+300-profileStart)/3)+1},(_,i)=>heightSample(id,profileStart+i*3)
 ));
+// Za koncom pôvodnej trate si držíme len 256 uzlov (768 m).
+// Tie isté vzorky výšky využívajú vrcholy terénu, odpruženie aj kamera.
+const longSamples=new Float64Array(256),longNodes=new Float64Array(256);
+function longSample(i){
+  const k=i&255;
+  if(longNodes[k]!==i){
+    longNodes[k]=i;
+    longSamples[k]=heightSample(0,profileStart+i*3);
+  }
+  return longSamples[k];
+}
 function hill(id,d){
   // Rovnaká lineárna interpolácia ako na vykreslených 3 m úsekoch.
   const a=Math.floor(d/3)*3;
   const table=profiles[id],i=(a-profileStart)/3;
+  if(id===0&&i>=table.length-1)return mix(longSample(i),longSample(i+1),(d-a)/3);
   return mix(table[i]??heightSample(id,a),table[i+1]??heightSample(id,a+3),(d-a)/3);
 }
 function slope(id,d){
@@ -72,7 +84,7 @@ function rideSnow(r,c,input,dt){
   // Na ľade je hrana menej ostrá. Kolená pri prejazde jamou postupne
   // preberajú zaťaženie a na vrchole vlny sa zasa vystierajú.
   const grip=(c.grip??1)*(1-.21*r.skid-.24*r.soft)*(1-.52*r.ice-.16*r.deep)*Math.sqrt(load);
-  if(c.height)r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86,10,dt);
+  if(c.height||r.endless)r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86,10,dt);
   const aim=r.edge*clamp(Math.atan2(17,r.speed),.38,.88);
   const turnLimit=(49+9*Math.abs(steer)+9*reversing)*grip/Math.max(12,r.speed);
   const omega=clamp((aim-theta)*8.55*grip,-turnLimit,turnLimit);
@@ -89,7 +101,10 @@ function rideSnow(r,c,input,dt){
   // Adrenalín zvyšuje cestovnú rýchlosť o 20 %. Doska zrýchľuje plynulo,
   // brzda má prednosť a hybnosť v lete sa nemení skokom.
   const rush=r.rushPower*(1-r.brake);
-  const cruise=c.speed*(1+.2*rush);
+  // Pri prejazde bránou rýchlosť neposkočí. V nekonečnej jazde
+  // sa odpor vzduchu mení plynulo počas prvých siedmich úsekov.
+  const pace=c.speed+(r.endless?3*Math.min(1,r.d/2100):0);
+  const cruise=pace*(1+.2*rush);
   const drag=(pull-.48)*(1-.41*r.duck)*(r.speed/cruise)**2;
   const resistance=(.48+1.32*r.edge*r.edge+4.4*r.skid+8*r.soft)*(1-.51*r.ice);
   const scrape=(resistance+r.deep*(1.9+.105*r.speed))*load;

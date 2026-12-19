@@ -161,12 +161,13 @@ function addSection(s){
       obstacles.push({e,obj});
     }
   }
+  if(endlessSelected&&s>0&&s%300===0)endlessGate(b,s);
   buildSurfaces(b,course,s);
   buildShortcut(b,course,s);
   buildPipe(b,course,s);
   b.mesh(group,course);
   const cable=(s%360===0)?lift(group,course,s+58):null;
-  if(s<=c.length&&s+60>c.length)finishGate(group,c);
+  if(!endlessSelected&&s<=c.length&&s+60>c.length)finishGate(group,c);
   sections.set(s,{group,gems,cable,obstacles,rings,hazards});
 }
 function stream(d){
@@ -200,7 +201,8 @@ function stream(d){
 function resetWorld(){
   if(world)disposeGroup(world);
   const c=courses[course];
-  world=node(scene);sections=new Map();events=addHazards(addShortcut(generate(),course),course);
+  world=node(scene);sections=new Map();
+  events=endlessSelected?endlessBlock(0).concat(endlessBlock(1)):addHazards(addShortcut(generate(),course),course);
   scene.fog=new T.Fog(c.fog,31,153);
   hemi.color.set(c.ambient);
   sun.color.set(c.light);
@@ -216,21 +218,22 @@ function setMode(m){
   $('menu').hidden=$('hints').hidden=m!=='menu';
   document.body.dataset.mode=m;
   $('garage').hidden=$('rotateLook').hidden=m!=='garage';
-  $('ghostToggle').hidden=m==='garage'||escapeSelected;
+  $('ghostToggle').hidden=m==='garage'||escapeSelected||endlessSelected;
   $('hud').hidden=preview||dialog;
   if(m!=='ride')ghost.hide();
   $('tools').hidden=dialog||m==='garage';$('stop').hidden=preview;$('help').hidden=!preview;
   $('veil').hidden=!dialog;
   $('veil').dataset.screen=m;
-  $('rideOptions').hidden=m==='finish'&&escapeSelected;
-  $('onlineFinish').hidden=m!=='finish'||(run.escape?run.avalanche.result!=='escaped':run.score<=0);
+  $('rideOptions').hidden=m==='finish'&&(escapeSelected||endlessSelected);
+  $('onlineFinish').hidden=m!=='finish'||run.endless||(run.escape?run.avalanche.result!=='escaped':run.score<=0);
   $('veil').querySelector('section').scrollTop=0;
   $('content').scrollTop=0;
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   layout();
 }
 function menu(next=course){
-  course=(next+courses.length)%courses.length;
+  if(mode==='pause'&&run.endless)bankDistance(run);
+  course=endlessSelected?0:(next+courses.length)%courses.length;
   updateMenuLabels();resetWorld();setMode('menu');
 }
 function updateMenuLabels(){
@@ -243,20 +246,19 @@ function updateMenuLabels(){
   updateClub();updateRideChoice();
 }
 function start(){
+  if(run?.endless&&mode!=='menu')bankDistance(run);
   $('reward').textContent='';
-  run={...boardState(course),escape:escapeSelected,chain:0,score:0,gems:0,seconds:0,combo:1,tricks:0,
+  run={...boardState(course),escape:escapeSelected,endless:endlessSelected,chain:0,score:0,gems:0,seconds:0,combo:1,tricks:0,
     falls:0,notice:0,maxGems:0,ready:1.55,
     rings:0,maxRings:0,ringFlash:0,flips:0,cork:false,doubleGrab:false,
     flipAngle:0,flipBuffer:0,flipping:false,didFlip:false};
   accumulator=0;
   resetWorld();
-  run.hazards=events.filter(e=>e.type==='hazard');
-  run.objects=events.filter(e=>e.type!=='rail'&&e.type!=='hazard').sort((a,b)=>a.d-b.d);
-  run.rails=events.filter(e=>e.type==='rail');
+  indexEvents(run);
   // Pri rozvetvení je možné dokončiť len jednu z paralelných koľají.
   run.maxRails=new Set(run.rails.map(e=>e.d)).size;
-  run.ramps=events.filter(e=>e.type==='ramp');
-  if(run.escape)beginEscape(run);
+  if(run.endless)Object.assign(run,{stage:0,lives:3,bestAtStart:endlessBest});
+  else if(run.escape)beginEscape(run);
   else{club.last=course;saveClub();ghost.start(course,run)}
   run.maxRings=events.filter(e=>e.type==='ring').length;
   run.maxGems=events.filter(e=>e.type==='gem').length;
@@ -273,7 +275,7 @@ function dialog(m,kicker,title,content,label){
 function help(){
   pausedFrom=mode;
   dialog('help',tr('FROSTLINE  /  OVLÁDANIE','FROSTLINE  /  CONTROLS'),tr('Ako hrať','How to play'),
-    (escapeSelected?escapeGuide():'')+(touch.enabled?touchGuide():desktopGuide())+rushGuide(),tr('Rozumiem','Got it'));
+    (endlessSelected?endlessGuide():escapeSelected?escapeGuide():'')+(touch.enabled?touchGuide():desktopGuide())+rushGuide(),tr('Rozumiem','Got it'));
 }
 function desktopGuide(){
   if(language==='en')return '<div>Carve <b>← → &nbsp; / &nbsp; A D</b></div><div>Speed up or brake <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
@@ -299,9 +301,9 @@ function statRow(label,value){
   return '<div>'+label+' <b>'+value+'</b></div>';
 }
 function pause(){
-  if(mode==='ride')dialog('pause',labelFor(courses[course].name),tr('Pauza','Paused'),
+  if(mode==='ride')dialog('pause',run.endless?endlessName():labelFor(courses[course].name),tr('Pauza','Paused'),
     statRow(tr('Skóre','Score'),num(run.score))+
-    (run.escape?escapeStats(run):statRow(tr('Do cieľa','Distance left'),Math.ceil(courses[course].length-run.d)+' m')+pauseTasks(run))+
+    (run.endless?endlessStats(run):run.escape?escapeStats(run):statRow(tr('Do cieľa','Distance left'),Math.ceil(courses[course].length-run.d)+' m')+pauseTasks(run))+
     (touch.enabled?'':'<p>'+tr('Reštart · drž R 3 sekundy &nbsp; / &nbsp; H · Ovládanie',
       'Restart · hold R for 3 seconds &nbsp; / &nbsp; H · Controls')+'</p>'),tr('Pokračovať','Resume'));
   else if(mode==='pause')setMode('ride');
@@ -361,6 +363,7 @@ function crash(reason=''){
   r.pop=0;r.latePop=0;r.buffer=0;
   r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
   r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
+  if(r.endless)r.lives--;
   r.spring=0;r.compress=0;r.ringFlash=0;
   r.rush=r.rushTime=r.rushPower=0;
   r.boost=0;say(tr('PÁD','CRASH'),.91);snowSound('fall');
@@ -413,6 +416,11 @@ function physics(dt){
     if(entry)r.ramp=entry;
   }
   stepBoard(r,c,input,dt);
+  if(r.lastCrash!==undefined){
+    // Po poslednom páde nechaj dobehnúť šmyk a dopad, vzdialenosť je už uzavretá.
+    if(r.hit<=.52&&!r.air)finishEndless(r);
+    return;
+  }
   pipeStep(r,dt);
   if(r.escape){
     escapeStep(r,dt);
@@ -473,6 +481,7 @@ function physics(dt){
   // Prejazd bránou sa započíta len raz a až po kontrole celej rady prekážok.
   if(closePass&&!r.hit&&!r.falling)nearMiss(r);
   if(r.rushTime>0)r.rushTime=r.rushTime>dt+1e-8?r.rushTime-dt:0;
+  if(r.endless){endlessStep(r);return}
   r.d=Math.min(c.length,r.d);
   if(r.escape){
     if(r.avalanche.result==='escaped')finishEscape(r);
@@ -507,7 +516,7 @@ function hud(){
     hudText('split',avalanche);
   }else{
     if(split.classList.contains('avalanche'))split.classList.remove('avalanche','danger','chase');
-    if(r.escape)split.hidden=true;
+    if(r.escape||r.endless)split.hidden=true;
     else updateSplit(r);
   }
   railDisplay(r);
@@ -522,14 +531,17 @@ function hud(){
   }else if(!banner.hidden)banner.hidden=true;
   $('notice').hidden=!!r.rail||!!hint;
   hudText('score',num(r.score));
-  hudText('rings',r.rings+' / '+r.maxRings);
+  hudText('rings',r.endless?String(r.rings):r.rings+' / '+r.maxRings);
   if(r.ringFlash||$('hud').style.getPropertyValue('--flash')!=='0')
     $('hud').style.setProperty('--flash',String((r.ringFlash/.68)**2));
-  hudText('gems',r.gems+' / '+r.maxGems);
+  hudText('gems',r.endless?String(r.gems):r.gems+' / '+r.maxGems);
   const multiplier=r.combo*(r.rushTime>0?2:1);
   hudText('combo',multiplier>1?multiplier+'×':'');
-  hudText('remaining',Math.ceil(c.length-r.d)+' m');
-  $('fill').style.transform='scaleX('+r.d/c.length+')';
+  if(r.endless)endlessHud(r);
+  else{
+    hudText('remaining',Math.ceil(c.length-r.d)+' m');
+    $('fill').style.transform='scaleX('+r.d/c.length+')';
+  }
   hudText('velocity',String(Math.round(r.speed*3.6)));
   const badge=$('landing'),failed=r.hit>0&&!!r.crashReason;
   badge.hidden=!!r.rail||(!failed&&r.landingCue<=0);
@@ -585,7 +597,7 @@ function paint(dt,preview){
     rider.root.rotateY(rotation);
   }
   if(!preview)applyFlip(rider.root,rideFlip(r));
-  if(!preview&&mode==='ride'&&!r.escape)ghost.paint(r,club.showGhost);
+  if(!preview&&mode==='ride'&&!r.escape&&!r.endless)ghost.paint(r,club.showGhost);
   const clearance=preview||!r.air?0:r.clearance;
   const onRamp=!preview&&(r.ramp||r.rail);
   const bank=pipeBank(course,d,x);
@@ -647,7 +659,7 @@ function ok(){
   else if(mode==='garage')closeGarage(true);
   else if(mode==='goals')start();
   else if(mode==='pause')pause();
-  else if(mode==='finish'){if(!run.escape)course=(course+1)%courses.length;start()}
+  else if(mode==='finish'){if(!run.escape&&!run.endless)course=(course+1)%courses.length;start()}
   else if(mode==='menu')start();
 }
 function triggerTrick(code){
@@ -683,16 +695,17 @@ function control(code,now=performance.now()){
     if(code==='ArrowLeft'||code==='ArrowRight')cycleGoals(code==='ArrowLeft'?-1:1);
     return;
   }
-  if(code==='KeyT'&&!escapeSelected&&(mode==='menu'||mode==='ride')){toggleGhost();return}
+  if(code==='KeyT'&&!endlessSelected&&!escapeSelected&&(mode==='menu'||mode==='ride')){toggleGhost();return}
   if(mode==='help'){if(['Escape','KeyH'].includes(code))ok();return}
   if(code==='KeyH'&&mode==='ride')pause();
   if(code==='KeyH'&&(mode==='menu'||mode==='pause')){help();return}
   if(mode==='menu'){
     if(code==='KeyG')garage();
     if(code==='KeyL')chooseRide(!escapeSelected);
-    if(code==='KeyV')escapeSelected?showEscapeInfo():showGoals();
-    if(code==='ArrowLeft'||code==='KeyA')menu(course-1);
-    if(code==='ArrowRight'||code==='KeyD')menu(course+1);
+    if(code==='KeyV')escapeSelected||endlessSelected?showEscapeInfo():showGoals();
+    if(code==='KeyN')chooseEndless();
+    if(!endlessSelected&&(code==='ArrowLeft'||code==='KeyA'))menu(course-1);
+    if(!endlessSelected&&(code==='ArrowRight'||code==='KeyD'))menu(course+1);
     if(code==='Space')start();
   }else if(code==='KeyR'){
     if(restartSince===null&&!document.hidden){
@@ -707,6 +720,7 @@ function control(code,now=performance.now()){
     triggerTrick(code);
   }
 }
+$('endlessRide').onclick=chooseEndless;
 $('freeRide').onclick=()=>chooseRide(false);
 $('escapeRide').onclick=()=>chooseRide(true);
 $('escapeInfo').onclick=showEscapeInfo;
