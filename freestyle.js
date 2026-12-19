@@ -42,7 +42,7 @@ function updateRings(rings,t,d){
 function hitRing(e,r){
   if(!r.air||r.falling||Math.hypot(r.x-e.x,r.clearance+.85-e.center)>RING_RADIUS+.06)return;
   r.rings++;r.boost=Math.max(r.boost,2.65);
-  r.ringFlash=.68;
+  r.ringFlash=.68;chargeRush(r,14);
   const bonus=earn(450);
   say(tr('KRUH   +','RING   +')+num(bonus),.63);
   tone(740,.19);tone(989,.28,.065);tone(1480,.29,.12);
@@ -132,7 +132,7 @@ function fallPose(hit){
   return t*t*(3-2*t);
 }
 function rideCrouch(r){
-  return Math.max(r.duck,r.brace,r.terrainFlex);
+  return Math.max(r.duck,r.brace,r.terrainFlex,r.rushPower*.55*(1-r.brake));
 }
 // Nedotočený trik doznie pri prechode do pádu, nepreskočí v jedinej snímke na 0°.
 function rideSpin(r){

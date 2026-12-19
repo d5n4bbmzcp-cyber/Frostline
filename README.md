@@ -50,6 +50,7 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 | ← → alebo A D | Oblúky a vyvažovanie na zábradlí |
 | ↑ ↓ alebo W S | Skrčenie na zrýchlenie a brzdenie šmykom |
 | Medzerník | Skok zo snehu, odraz na konci rampy alebo zoskok zo zábradlia |
+| Shift alebo ťuknutie na plný ukazovateľ adrenalínu | Päť sekúnd zrýchlenia a dvojnásobných bodov |
 | W alebo ↑ vo vzduchu | Frontflip – salto vpred |
 | S alebo ↓ vo vzduchu | Backflip – salto vzad |
 | F pri odraze | Okamžité salto podľa smeru, bez smeru vpred |
@@ -76,6 +77,23 @@ Zimná melódia so zvončekmi sa spustí pri prvom kliknutí, ťuknutí alebo st
 Pri štarte hudba stíchne. Počas jazdy počuješ vietor podľa rýchlosti, záber hrany, brzdenie, kovový zvuk zábradlia a sneh pri odraze, dopade či páde. V pauze a pri skrytí karty zvuk stíchne.
 
 Tlačidlo **EN** v hornej lište menu prepne hru do angličtiny. Cez **SK** sa vrátiš k slovenčine. Voľba sa uloží v prehliadači a neovplyvní rekordy, výzvy ani výbavu.
+
+## Tesný prejazd a adrenalín
+
+Prejdi popri strome alebo skale s najviac **80 cm** medzi doskou a hranicou nárazu. Získaš 150 základných bodov, 25 % adrenalínu a krátke zrýchlenie. Za prejazd jednou bránou sa odmena počíta raz. Pri náraze alebo prelete vysoko nad prekážkou bonus nedostaneš.
+
+Adrenalín nabíjajú aj čisté dopady, triky, prelety kruhmi, dokončené zábradlia a každé štyri úspechy v sérii. Keď sa ukazovateľ rozsvieti nazeleno, stlač **Shift** alebo na telefóne ťukni na **ŠTART** nad trikmi. Na 5 sekúnd jazdy sa zvýši cieľová rýchlosť o 20 % a zdvojnásobia sa body vrátane násobiča série. Časový bonus v cieli zostáva rovnaký. Pauza zastaví odpočet a pád vybije celý ukazovateľ.
+
+## Čo si vyskúšať na tratiach
+
+Vzdialenosti sa počítajú od štartu. Ukazovateľ pri názve trate počas jazdy odpočítava metre do cieľa.
+
+- **Slnečné sedlo a Tichý fjord** majú pásy hlbokého prašanu. Spomaľujú, zanecháš v nich širšiu stopu a od hrán lieta viac snehu.
+- **Polárna noc** má od 732 m výstrahu pred lavínou. Medzi 786. a 1 002. metrom sleduj náskok, zrýchli na snehu cez W, ↑ alebo páčku hore. Ak unikneš, získaš 650 základných bodov. Ak ťa lavína dobehne, po páde môžeš pokračovať.
+- **Ľadová tiesňava** má päť modrých ľadových pásov. Hrany tam držia slabšie, preto začni zatáčať a brzdiť skôr.
+- **Horská stanica** ponúka na 492. metri skratku. Udrž sa na tyrkysovej stope vľavo až po druhú dvojicu vlajok pri 528 m. Získaš 650 základných bodov a 2,5 sekundy zrýchlenia. Kryštály na pravej ceste ti neprerušia sériu, ak zostaneš v skratke.
+- **Nad oblakmi** má od 273 do 378 m U-rampu. Vyjdi nad tyrkysovú čiaru na stene a zatoč späť do stredu. Za Wallride získaš 450 základných bodov a 20 % adrenalínu raz na každej strane. Stred zostáva voľný pre nájazd na zábradlie.
+- **Ohnivá kaldera** má kotúľajúce sa balvany pri 255 a 1 064 m. Na trati **Tichý fjord** padajú stromy pri 312 a 1 440 m. Sleduj smer výstrahy a žlté šípky na snehu. Stred trate je prejazdný.
 
 ## Frontflip a backflip
 
@@ -147,6 +165,10 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 - `physics.js` počíta pohyb dosky, sklon, záber hrany, odrazy a tlmenie dopadu v krokoch po 1/120 sekundy.
 - `game.js` spravuje vstup, kameru, kolízie, body a prekážky.
 - `language.js` spravuje slovenčinu, angličtinu a formátovanie čísel.
+- `adrenaline.js` vyhodnocuje tesné prejazdy, nabíjanie adrenalínu a farebnú stopu.
+- `hazards.js` riadi padajúce stromy a balvany. `avalanche.js` počíta pohyb lavíny v Polárnej noci.
+- `surfaces.js` spája vzhľad ľadu a prašanu s priľnavosťou dosky.
+- `shortcut.js` a `halfpipe.js` vytvárajú skratku a U-rampu a vyhodnocujú prejazd.
 - `audio.js` vytvára pôvodnú hudbu v menu a zvuky jazdy priamo v prehliadači cez Web Audio.
 - `mountain.js` obsahuje parametre tratí, panorámy, lesy a pohyblivú lanovku.
 - `trails.js` určuje profil a rozloženie nových tratí. `horizons.js` kreslí ich panorámy a `scenery.js` vytvára priestorové kulisy.

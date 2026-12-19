@@ -45,6 +45,8 @@ function boardState(id){
     noseGrabs:0,tailGrabs:0,spin:0,spinTime:0,spinDir:0,turns:0,
     camX:0,camY:hill(id,0),heading:0,camLift:0,brace:0,
     cleanLandings:0,landingCue:0,crashReason:'',spinTap:0,flipTap:false,
+    ice:0,deep:0,pipeRoll:0,pipeSide:0,pipeDone:0,
+    rush:0,rushTime:0,rushPower:0,rushCount:0,nearMisses:0,
     flipHold:0,flipDir:-1,flipRequest:0
   };
 }
@@ -58,6 +60,7 @@ function rideSnow(r,c,input,dt){
   if(steer&&r.brake<.25)r.skidSide=Math.sign(steer);
   let theta=Math.atan2(r.dx,r.vd);
   const across=r.x-piste(course,r.d);
+  surfaceContact(r,across);
   r.soft=clamp((Math.abs(across)-(c.width-2.5))/1.85,0,1);
   const reversing=clamp(-theta*steer*2.7,0,1);
   r.skid=ease(r.skid,Math.max(r.brake,reversing*.7,r.soft*.54),13,dt);
@@ -68,7 +71,7 @@ function rideSnow(r,c,input,dt){
   const load=clamp(1+curvature*r.vd*r.vd/GRAVITY,.65,1.35);
   // Na ľade je hrana menej ostrá. Kolená pri prejazde jamou postupne
   // preberajú zaťaženie a na vrchole vlny sa zasa vystierajú.
-  const grip=(c.grip??1)*(1-.21*r.skid-.24*r.soft)*Math.sqrt(load);
+  const grip=(c.grip??1)*(1-.21*r.skid-.24*r.soft)*(1-.52*r.ice-.16*r.deep)*Math.sqrt(load);
   if(c.height)r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86,10,dt);
   const aim=r.edge*clamp(Math.atan2(17,r.speed),.38,.88);
   const turnLimit=(49+9*Math.abs(steer)+9*reversing)*grip/Math.max(12,r.speed);
@@ -83,17 +86,24 @@ function rideSnow(r,c,input,dt){
   // Sila po spádnici, trenie sklznice a odpor vzduchu úmerný v².
   const pull=c.pull??(5.8+course*.75);
   const downhill=(pull-GRAVITY*r.grade)*Math.cos(theta);
-  const drag=(pull-.48)*(1-.41*r.duck)*(r.speed/c.speed)**2;
-  const scrape=(.48+1.32*r.edge*r.edge+4.4*r.skid+8*r.soft)*load;
-  const braking=r.brake*13*clamp((r.speed-5)/8,0,1);
+  // Adrenalín zvyšuje cestovnú rýchlosť o 20 %. Doska zrýchľuje plynulo,
+  // brzda má prednosť a hybnosť v lete sa nemení skokom.
+  const rush=r.rushPower*(1-r.brake);
+  const cruise=c.speed*(1+.2*rush);
+  const drag=(pull-.48)*(1-.41*r.duck)*(r.speed/cruise)**2;
+  const resistance=(.48+1.32*r.edge*r.edge+4.4*r.skid+8*r.soft)*(1-.51*r.ice);
+  const scrape=(resistance+r.deep*(1.9+.105*r.speed))*load;
+  const braking=r.brake*13*clamp((r.speed-5)/8,0,1)*(1-.38*r.ice);
   // Po páde pomôže pri nízkej rýchlosti krátke rozbehnutie.
   const recovery=clamp((16-r.speed)*.52,0,5)*(1-r.brake);
   const drive=r.hit>0?0:downhill+recovery+(r.boost>0?3.7:0);
-  r.speed=clamp(r.speed+dt*(drive-drag-scrape-braking),5.4,40);
+  const kick=rush*clamp((cruise-r.speed)*.85,0,6);
+  const limit=Math.max(40+8*rush,r.speed-5*dt);
+  r.speed=clamp(r.speed+dt*(drive+kick-drag-scrape-braking),5.4,limit);
   r.vd=r.speed*Math.cos(theta);
   r.dx=r.speed*Math.sin(theta);
   r.lean=ease(r.lean,clamp(.65*r.edge+.34*omega/1.95,-1,1),12,dt);
-  const slip=r.skidSide*.97*r.brake+steer*.22*reversing;
+  const slip=r.skidSide*.97*r.brake+steer*(.22*reversing+.17*r.ice);
   r.boardYaw=ease(r.boardYaw,clamp(theta+.085*r.edge+slip,-1.34,1.34),14,dt);
   r.bank=ease(r.bank,.48*r.lean*(1-.5*r.skid)-.32*r.brake*r.skidSide,14,dt);
 }
@@ -154,7 +164,8 @@ function remainingFlight(r){
   for(let i=0;i<3;i++){
     const d=r.d+t*r.vd;
     const down=fallTime(r.vy,t);
-    const err=r.y+r.vy*t-.5*GRAVITY*t*t-.5*EXTRA_FALL*down*down-hill(course,d);
+    const wall=pipeHeight(course,d,r.x+r.dx*t);
+    const err=r.y+r.vy*t-.5*GRAVITY*t*t-.5*EXTRA_FALL*down*down-hill(course,d)-wall;
     const closing=GRAVITY*t+EXTRA_FALL*down-r.vy+slope(course,d)*r.vd;
     if(closing>.5)t=clamp(t+err/closing,0,2.4);
   }
@@ -222,8 +233,12 @@ function contact(r,surface,grade,ontoRail=false){
 }
 
 function stepBoard(r,c,input,dt){
+  r.rushPower=ease(r.rushPower,r.rushTime>0?1:0,8,dt);
   r.grade=slope(course,r.d);
-  if(r.air||r.rail)r.terrainFlex=ease(r.terrainFlex,0,12,dt);
+  if(r.air||r.rail){
+    r.ice=r.deep=0;
+    r.terrainFlex=ease(r.terrainFlex,0,12,dt);
+  }
   if(r.rail){
     stepRail(r,c,input,dt);
     settleBoard(r,dt);
@@ -238,7 +253,7 @@ function stepBoard(r,c,input,dt){
       r.pop=clamp(1-Math.max(0,seconds-.055)*4.3,.16,1);
       r.buffer=0;
     }else{
-      launch(r,r.grade*r.vd+5.73,false);
+      launch(r,r.grade*r.vd+pipeLift(r)+5.73,false);
     }
   }
   r.buffer=Math.max(0,r.buffer-dt);
@@ -259,7 +274,7 @@ function stepBoard(r,c,input,dt){
     if(!r.air)r.burst+=2;
   }
 
-  const base=hill(course,r.d);
+  const base=hill(course,r.d)+pipeHeight(course,r.d,r.x);
   r.grade=slope(course,r.d);
   const ramp=r.ramp;
   if(ramp){
@@ -287,7 +302,10 @@ function stepBoard(r,c,input,dt){
     r.clearance=Math.max(0,r.y-base);
     r.peak=Math.max(r.peak,r.clearance);
     if(!r.falling)tricks(r,input,dt);
-    if(r.y<=base&&r.vy<=r.grade*r.vd)contact(r,base,r.grade);
+    if(r.y<=base){
+      const landingGrade=r.grade+pipeLift(r)/Math.max(1,r.vd);
+      if(r.vy<=landingGrade*r.vd||r.y<base-.015)contact(r,base,landingGrade);
+    }
   }else{
     r.grab=ease(r.grab,0,17,dt);
   }

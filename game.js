@@ -9,7 +9,8 @@ const hemi=new T.HemisphereLight(0xfffaff,0xacc7ff,1.9);
 const sun=new T.DirectionalLight(0xffedd5,2.4);
 sun.position.set(-5,9,4);scene.add(hemi,sun);
 const rider=makeRider(scene), track=makeTracks(scene), powder=makePowder(scene);
-const railSparks=makeRailSparks(scene);
+const railSparks=makeRailSparks(scene),rushTrail=makeRushTrail(scene);
+const avalancheCloud=makeAvalanche(scene);
 const shadow=new T.Mesh(new T.CircleGeometry(1,24),
   new T.MeshBasicMaterial({color:0x274b89,transparent:true,opacity:.38}));
 scene.add(shadow);shadow.rotation.x=-Math.PI/2;
@@ -134,13 +135,14 @@ palette.set('crystal',gemPaint);
 function addSection(s){
   const group=node(world), b=new Batch(), c=courses[course];
   createSection(group,course,s);
-  const gems=[],obstacles=[],rings=[];
+  const gems=[],obstacles=[],rings=[],hazards=[];
   for(const e of events){
     // Dlhá prekážka musí zostať v scéne, kým kamera neprejde jej koniec.
     const sectionD=e.end??e.d;
     if(sectionD<s||sectionD>=s+60)continue;
     const x=e.x,z=-e.d;
-    if(e.type==='ramp')makeRamp(e,b);
+    if(e.type==='hazard'){buildHazard(group,e);hazards.push(e)}
+    else if(e.type==='ramp')makeRamp(e,b);
     else if(e.type==='rail')buildRail(b,e);
     else if(e.type==='ring'){buildRing(group,e);rings.push(e)}
     else if(e.type==='gem'){
@@ -159,22 +161,27 @@ function addSection(s){
       obstacles.push({e,obj});
     }
   }
+  buildSurfaces(b,course,s);
+  buildShortcut(b,course,s);
+  buildPipe(b,course,s);
   b.mesh(group,course);
   const cable=(s%360===0)?lift(group,course,s+58):null;
   if(s<=c.length&&s+60>c.length)finishGate(group,c);
-  sections.set(s,{group,gems,cable,obstacles,rings});
+  sections.set(s,{group,gems,cable,obstacles,rings,hazards});
 }
 function stream(d){
   const start=Math.floor((d-12)/60)*60;
   for(const [s,section] of sections){
     if(s<start){
       for(const e of section.gems)e.obj=null;
+      for(const e of section.hazards)e.obj=null;
       for(const e of section.rings){e.obj=null;e.beads=null}
       disposeGroup(section.group);sections.delete(s);
     }
   }
   for(let s=start;s<d+165;s+=60)if(!sections.has(s))addSection(s);
-  for(const {gems,cable,obstacles,rings} of sections.values()){
+  for(const {gems,cable,obstacles,rings,hazards} of sections.values()){
+    for(const e of hazards)paintHazard(e,d);
     updateRings(rings,clock,d);
     if(cable)cable(clock);
     // Prekážka po prejazde nekryje kameru za jazdcom.
@@ -193,11 +200,11 @@ function stream(d){
 function resetWorld(){
   if(world)disposeGroup(world);
   const c=courses[course];
-  world=node(scene);sections=new Map();events=generate();
+  world=node(scene);sections=new Map();events=addHazards(addShortcut(generate(),course),course);
   scene.fog=new T.Fog(c.fog,31,153);
   hemi.color.set(c.ambient);
   sun.color.set(c.light);
-  track(0,0,false,true);drawSky(course);stream(0);
+  rushTrail(null);track(0,0,false,true);drawSky(course);stream(0);
 }
 function setMode(m){
   cancelRestart();
@@ -241,7 +248,8 @@ function start(){
     flipAngle:0,flipBuffer:0,flipping:false,didFlip:false};
   accumulator=0;
   resetWorld();
-  run.objects=events.filter(e=>e.type!=='rail').sort((a,b)=>a.d-b.d);
+  run.hazards=events.filter(e=>e.type==='hazard');
+  run.objects=events.filter(e=>e.type!=='rail'&&e.type!=='hazard').sort((a,b)=>a.d-b.d);
   run.rails=events.filter(e=>e.type==='rail');
   // Pri rozvetvení je možné dokončiť len jednu z paralelných koľají.
   run.maxRails=new Set(run.rails.map(e=>e.d)).size;
@@ -262,7 +270,7 @@ function dialog(m,kicker,title,content,label){
 function help(){
   pausedFrom=mode;
   dialog('help',tr('FROSTLINE  /  OVLÁDANIE','FROSTLINE  /  CONTROLS'),tr('Ako hrať','How to play'),
-    touch.enabled?touchGuide():desktopGuide(),tr('Rozumiem','Got it'));
+    (touch.enabled?touchGuide():desktopGuide())+rushGuide(),tr('Rozumiem','Got it'));
 }
 function desktopGuide(){
   if(language==='en')return '<div>Carve <b>← → &nbsp; / &nbsp; A D</b></div><div>Speed up or brake <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
@@ -316,6 +324,8 @@ function finish(){
     statRow(tr('Kruhy','Rings'),r.rings+' / '+r.maxRings)+
     statRow(tr('Zábradlia','Rails'),r.railsDone+' / '+r.maxRails+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m')+
     statRow(tr('Triky','Tricks'),r.tricks)+
+    statRow(tr('Tesné prejazdy','Near misses'),r.nearMisses)+
+    statRow(tr('Adrenalín','Adrenaline'),r.rushCount+'×')+
     (r.noseGrabs||r.tailGrabs?statRow('Nose Grab / Tail Grab',r.noseGrabs+' / '+r.tailGrabs):'')+
     statRow(tr('Čisté dopady','Clean landings'),r.cleanLandings)+statRow(tr('Pády','Crashes'),r.falls)+
     completed+(!canSave||!ghost.persisted()?'<p>'+tr('Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.',
@@ -329,8 +339,10 @@ function say(msg,duration=.93){
 function earn(value){
   const r=run;
   r.combo=Math.min(5,1+Math.floor(r.chain/4));
-  const points=value*r.combo;
-  r.score+=points;r.chain++;return points;
+  const points=value*r.combo*(r.rushTime>0?2:1);
+  r.score+=points;r.chain++;
+  if(r.chain%4===0)chargeRush(r,8);
+  return points;
 }
 function crash(reason=''){
   const r=run;
@@ -347,12 +359,13 @@ function crash(reason=''){
   r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
   r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
   r.spring=0;r.compress=0;r.ringFlash=0;
+  r.rush=r.rushTime=r.rushPower=0;
   r.boost=0;say(tr('PÁD','CRASH'),.91);snowSound('fall');
 }
 function land(){
   const r=run;
   if(r.airtime>.35&&r.peak>=1){
-    r.cleanLandings++;r.landingCue=.85;
+    r.cleanLandings++;r.landingCue=.85;chargeRush(r,12);
   }
   const tricks=[];
   if(r.didFlip){
@@ -369,6 +382,7 @@ function land(){
   if(tricks.length){
     const points=earn(300*r.turns+(r.grabSide?300:r.grabbed?175:0)+(r.didFlip?500:0));
     r.tricks+=r.turns+Number(r.grabbed)+Number(r.didFlip);
+    chargeRush(r,18);
     r.boost=Math.max(r.boost,1.7);
     say(tricks.join(' + ')+'   +'+num(points),1.18);tone(622,.19);tone(932,.26,.086);
   }
@@ -396,6 +410,11 @@ function physics(dt){
     if(entry)r.ramp=entry;
   }
   stepBoard(r,c,input,dt);
+  pipeStep(r,dt);
+  avalancheStep(r,dt);
+  hazardStep(r);
+  shortcutStep(r);
+  let closePass=false;
   // Jazda pokračuje iba vpred. Testujeme len krátke okno pred doskou.
   const objects=r.objects;
   while(r.nextEvent<objects.length&&objects[r.nextEvent].d<old)r.nextEvent++;
@@ -434,14 +453,20 @@ function physics(dt){
         void reward.offsetWidth;
         reward.classList.add('pop');
         r.gems++;tone([523,587,659,784,880,1047][(r.chain-1)%6],.3);
-      }else if(dx>2.8){r.chain=0;r.combo=1}
+      }else if(dx>2.8&&!r.inShortcut){r.chain=0;r.combo=1}
     }
-    if(e.type==='pine'&&dx<1.26&&r.clearance<3.86)crash();
-    if(e.type==='rock'&&dx<1.24&&r.clearance<1.04)crash();
+    if(e.type==='pine'||e.type==='rock'){
+      const gap=obstacleGap(e,r,old,oldX,oldH);
+      if(gap<0)crash();
+      else if(gap<=.8)closePass=true;
+    }
   }
   for(const e of r.rails){
     if(r.d>=e.d-RAIL.lead&&r.d<e.end)meetRail(r,e,old,oldX,oldH);
   }
+  // Prejazd bránou sa započíta len raz a až po kontrole celej rady prekážok.
+  if(closePass&&!r.hit&&!r.falling)nearMiss(r);
+  if(r.rushTime>0)r.rushTime=r.rushTime>dt+1e-8?r.rushTime-dt:0;
   r.d=Math.min(c.length,r.d);ghost.step(r);
   if(r.d>=c.length)finish();
 }
@@ -455,17 +480,42 @@ function hudText(id,value){
 }
 function hud(){
   const r=run,c=courses[course];
-  updateSplit(r);
+  const avalanche=avalancheDisplay(r);
+  const split=$('split');
+  if(avalanche){
+    if(split.hidden)split.hidden=false;
+    if(!split.classList.contains('avalanche'))split.classList.add('avalanche');
+    const gap=Math.ceil(clamp(r.avalanche.gap,0,36));
+    if(r.avalanche.shownGap!==gap){
+      split.style.setProperty('--gap',String(gap/36));
+      split.classList.toggle('danger',gap<=11);
+      r.avalanche.shownGap=gap;
+    }
+    hudText('split',avalanche);
+  }else{
+    if(split.classList.contains('avalanche'))split.classList.remove('avalanche','danger');
+    updateSplit(r);
+  }
   railDisplay(r);
-  $('notice').hidden=!!r.rail;
+  rushDisplay(r);
+  const warning=r.rail?'':hazardDisplay(r);
+  const hint=r.hit||r.rail?'':warning||shortcutHint(r)||pipeHint(r)||surfaceHint(r);
+  const banner=$('hazardAlert');
+  if(hint){
+    if(banner.hidden)banner.hidden=false;
+    banner.classList.toggle('routeHint',!warning);
+    hudText('hazardAlert',hint);
+  }else if(!banner.hidden)banner.hidden=true;
+  $('notice').hidden=!!r.rail||!!hint;
   hudText('score',num(r.score));
   hudText('rings',r.rings+' / '+r.maxRings);
   if(r.ringFlash||$('hud').style.getPropertyValue('--flash')!=='0')
     $('hud').style.setProperty('--flash',String((r.ringFlash/.68)**2));
   hudText('gems',r.gems+' / '+r.maxGems);
-  hudText('combo',r.combo>1?r.combo+'×':'');
+  const multiplier=r.combo*(r.rushTime>0?2:1);
+  hudText('combo',multiplier>1?multiplier+'×':'');
   hudText('remaining',Math.ceil(c.length-r.d)+' m');
-  $('fill').style.width=(r.d/c.length*100)+'%';
+  $('fill').style.transform='scaleX('+r.d/c.length+')';
   hudText('velocity',String(Math.round(r.speed*3.6)));
   const badge=$('landing'),failed=r.hit>0&&!!r.crashReason;
   badge.hidden=!!r.rail||(!failed&&r.landingCue<=0);
@@ -487,7 +537,7 @@ function hud(){
     }
     hudText('jumpLabel',r.air?tr('SKOK','JUMP'):'MAX.');
     hudText('height',decimal(r.air?r.clearance:r.peak,1));
-    $('airtime').textContent=decimal(r.airtime,2);
+    hudText('airtime',decimal(r.airtime,2));
   }
   if(r.ready>0)hudText('notice',tr('PRIPRAV SA','GET READY'));
   else if(r.notice===0)hudText('notice',r.air&&r.turns? (r.turns*360)+'°':'');
@@ -497,6 +547,7 @@ function hud(){
   hudText('tip',r.hit?tr('Po páde pokračuješ automaticky','You get back up automatically'):
     r.rail?tr('V zelenej časti stlač medzerník','Press Space in the green zone'):
     r.air?tr('↑ Frontflip  ·  ↓ Backflip  ·  Q / E Otočka  ·  X Grab','↑ Frontflip  ·  ↓ Backflip  ·  Q / E Spin  ·  X Grab'):
+    Math.abs(r.pipeRoll)>.2?tr('Wallride  ·  Vráť sa do stredu','Wallride  ·  Carve back to the middle'):
     nearRail?tr('Zábradlie   ·   Nájdi oranžové šípky','Rail ahead   ·   Look for orange arrows'):
     nearRamp?tr('Koniec rampy   ·   Medzerník + F','Ramp lip   ·   Space + F'):
     r.d<42?tr('←  →   Oblúky     ·     Medzerník   Skok','←  →   Carve     ·     Space   Jump'):'');
@@ -508,10 +559,11 @@ function paint(dt,preview){
   const heading=Math.atan((piste(course,d+14)-piste(course,d))/14);
   stream(d);
   railSparks(preview?null:r);
+  rushTrail(preview?null:r);
   const air=preview||!r.air?0:clamp(r.clearance*.83,0,1);
   const angle=preview?0:r.pitch;
   rider.root.position.set(x,y+.008,-d);
-  rider.root.rotation.set(angle,preview?-heading:0,0,'XYZ');
+  rider.root.rotation.set(angle,preview?-heading:0,preview?0:r.pipeRoll,'XYZ');
   rider.pose(clock,lean,air,preview?0:rideSpin(r),preview?0:r.grab,
     preview?0:fallPose(r.hit),preview,preview?0:rideCrouch(r),preview?null:r);
   if(mode==='garage'){
@@ -522,8 +574,9 @@ function paint(dt,preview){
   if(!preview&&mode==='ride')ghost.paint(r,club.showGhost);
   const clearance=preview||!r.air?0:r.clearance;
   const onRamp=!preview&&(r.ramp||r.rail);
-  shadow.position.set(x+.15,(onRamp?y:hill(course,d))+.043,-d);
-  shadow.rotation.set(-Math.PI/2+(onRamp?angle:Math.atan(slope(course,d))),0,
+  const bank=pipeBank(course,d,x);
+  shadow.position.set(x+.15,(onRamp?y:hill(course,d)+pipeHeight(course,d,x))+.043+.15*Math.tan(bank),-d);
+  shadow.rotation.set(-Math.PI/2+(onRamp?angle:Math.atan(slope(course,d))),-bank,
     preview?0:Math.PI/2-r.boardYaw,'XYZ');
   shadow.scale.set(1.02+clearance*.06,.47+clearance*.07,1);
   shadow.material.opacity=.37/(1+clearance*.55);
@@ -537,12 +590,14 @@ function paint(dt,preview){
     r.heading=ease(r.heading,heading*.65+direction*.29,5.4,dt);
     // Na úzkom displeji drž v zábere aj hlavu jazdca pri páde na bok.
     const fallFocus=camera.aspect<1&&r.hit ? .73*fallPose(r.hit) : 0;
-    r.camX=ease(r.camX,x+.048*r.dx+fallFocus,10,dt);
+    const wallFocus=camera.aspect<1?.52*r.pipeRoll:0;
+    r.camX=ease(r.camX,x+.048*r.dx+fallFocus-wallFocus,10,dt);
     // Vysoký skok ostane v zábere aj pri prudšom zlome svahu.
     const follow=.7+.13*clamp((clearance-2)/3.4,0,1);
     r.camY=ease(r.camY,y-(1-follow)*clearance+.034*Math.max(0,r.vy),12,dt);
     r.camLift=ease(r.camLift,r.compress,14,dt);
-    const dist=5.56+Math.min(37,r.speed)*.022+clamp(1.1-camera.aspect,0,.7)*2;
+    const rushView=reducedMotion.matches?0:r.rushPower;
+    const dist=5.56+Math.min(37,r.speed)*.022+clamp(1.1-camera.aspect,0,.7)*2+rushView*.47+Math.abs(wallFocus);
     const camY=2.86+r.camY-.12*r.camLift;
     camera.position.set(r.camX-Math.sin(r.heading)*dist,camY,-d+Math.cos(r.heading)*dist);
     camera.rotation.set(-.174+.4*r.grade,-r.heading,-lean*.029,'YXZ');
@@ -552,12 +607,12 @@ function paint(dt,preview){
       camera.position.y+=.074*k*Math.sin(81*age);
       camera.rotation.z+=.019*k*Math.sin(52*age);
     }
-    const fov=ease(camera.fov,54+clamp((r.speed-17)*.28,0,6),4,dt);
+    const fov=ease(camera.fov,54+clamp((r.speed-17)*.28,0,6)+rushView*4,4,dt);
     if(Math.abs(camera.fov-fov)>.002){camera.fov=fov;camera.updateProjectionMatrix()}
     const grounded=!r.air&&!r.ramp&&!r.rail;
-    const cut=.125-.055*Math.abs(r.bank)+.52*r.skid+.16*r.soft;
+    const cut=(.125-.055*Math.abs(r.bank)+.52*r.skid+.16*r.soft+.19*r.deep)*(1-.56*r.ice);
     track(x,d,grounded,false,cut);
-    const spray=(.16+Math.abs(r.lean)*1.72+r.skid*2.65+r.soft)*Math.min(1,r.speed/16);
+    const spray=(.16+Math.abs(r.lean)*1.72+r.skid*2.65+r.soft+1.65*r.deep)*(1-.82*r.ice)*Math.min(1,r.speed/16);
     powder(dt,x,d,grounded?spray:0,lean-r.skidSide*r.brake,r.burst,y);r.burst=0;
   }
   const pos=snowGeo.attributes.position;
@@ -568,6 +623,7 @@ function paint(dt,preview){
     snowData[u+2]=(snowData[u+2]+dt*(preview?2:r.vd))%40;
   }
   snow.position.set(x-20,-6,-d-34);pos.needsUpdate=true;
+  avalancheCloud(preview?null:r);
   renderer.render(scene,camera);
 }
 function ok(){
@@ -605,6 +661,7 @@ function updateRestart(now){
 function control(code,now=performance.now()){
   if(lost)return;
   if(code==='KeyM'){toggleAudio();return}
+  if(code==='ShiftLeft'||code==='ShiftRight'){activateRush();return}
   if(code==='Enter'){ok();return}
   if(mode==='garage'){kitKey(code);return}
   if(mode==='goals'){
@@ -643,6 +700,11 @@ $('language').onclick=()=>{
   localizeMarkup();
   refreshAudioLabel();
   updateMenuLabels();
+};
+$('rush').onclick=activateRush;
+// Pri držaní páčky druhým palcom sa nemusí vytvoriť udalosť click.
+$('rush').onpointerdown=e=>{
+  if(e.pointerType==='touch'){e.preventDefault();activateRush()}
 };
 $('audio').onclick=toggleAudio;$('help').onclick=help;$('stop').onclick=pause;
 $('ok').onclick=ok;$('back').onclick=()=>menu();

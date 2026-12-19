@@ -78,6 +78,12 @@
   <div id="hud" hidden>
     <div class="points"><small data-en="SCORE">SKÓRE</small><strong id="score"></strong><div><svg><use href="#gem"/></svg><span id="gems"></span> <svg class="ringIcon"><use href="#ring"/></svg> <span id="rings"></span> <b id="combo"></b></div></div>
     <div id="reward"></div>
+    <button id="rush" disabled aria-keyshortcuts="Shift" title="Adrenalín (Shift)" data-en-title="Adrenaline (Shift)">
+      <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M14 1 1 17h9L7 29l16-18H13l5-10Z"/></svg>
+      <span id="rushName"></span><b id="rushValue"></b>
+      <i><i id="rushFill"></i></i>
+    </button>
+    <div id="hazardAlert" role="status" hidden></div>
     <div class="progress"><div><span id="runName"></span><span id="remaining"></span></div><div class="bar"><div id="fill"></div></div></div>
     <div id="split" hidden></div>
     <div class="speed"><strong id="velocity"></strong> KM/H</div>
@@ -143,6 +149,7 @@
   <script src="trails.js"></script>
   <script src="horizons.js"></script>
   <script src="scenery.js"></script>
+  <script src="surfaces.js"></script>
   <script src="physics.js"></script>
   <script src="rider.js"></script>
   <script src="ghost.js"></script>
@@ -152,6 +159,11 @@
   <script src="club.js"></script>
   <script src="touch.js"></script>
   <script src="audio.js"></script>
+  <script src="adrenaline.js"></script>
+  <script src="halfpipe.js"></script>
+  <script src="avalanche.js"></script>
+  <script src="hazards.js"></script>
+  <script src="shortcut.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

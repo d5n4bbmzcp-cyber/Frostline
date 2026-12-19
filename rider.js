@@ -380,19 +380,26 @@ function makeTracks(scene) {
   geo.setAttribute('position',attr);
   const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:0x688fcc,transparent:true,opacity:.27,side:T.DoubleSide}));
   mesh.frustumCulled=false;scene.add(mesh);
-  let prev=null,index=0;
+  // Dvojice vrcholov zapisujeme rovno do GPU zásobníka, bez dočasných polí.
+  attr.setUsage(T.DynamicDrawUsage);
+  let index=0,prevD=-Infinity,prevL,prevR,prevYL,prevYR;
   return (x,d,ground,reset,width=.11)=>{
-    if(reset){data.fill(0);prev=null;attr.needsUpdate=true;return}
-    if(!ground){prev=null;return}
-    if(prev&&d-prev.d<.19)return;
-    if(prev){
-      const y=hill(course,d)+.022;
-      const a=[prev.x-prev.width,prev.y,-prev.d],b=[prev.x+prev.width,prev.y,-prev.d],
-        c=[x+width,y,-d],e=[x-width,y,-d];
-      data.set([...a,...b,...c,...a,...c,...e],index*18);
+    if(reset){data.fill(0);prevD=-Infinity;attr.needsUpdate=true;return}
+    if(!ground){prevD=-Infinity;return}
+    if(d-prevD<.19)return;
+    const left=x-width,right=x+width,base=hill(course,d)+.039;
+    const yl=base+pipeHeight(course,d,left),yr=base+pipeHeight(course,d,right);
+    if(prevD!==-Infinity){
+      const i=index*6;
+      attr.setXYZ(i,prevL,prevYL,-prevD);
+      attr.setXYZ(i+1,prevR,prevYR,-prevD);
+      attr.setXYZ(i+2,right,yr,-d);
+      attr.setXYZ(i+3,prevL,prevYL,-prevD);
+      attr.setXYZ(i+4,right,yr,-d);
+      attr.setXYZ(i+5,left,yl,-d);
       index=(index+1)%max;attr.needsUpdate=true;
     }
-    prev={x,d,width,y:hill(course,d)+.022};
+    prevL=left;prevR=right;prevYL=yl;prevYR=yr;prevD=d;
   };
 }
 
@@ -420,7 +427,7 @@ function makePowder(scene){
       if(p.age>.85)continue;
       p.age+=dt;
       p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*p.vz;p.vy-=dt*11;
-      if(p.age>.85||p.y<hill(course,-p.z)){p.age=1;p.y=-500}
+      if(p.age>.85||p.y<hill(course,-p.z)+pipeHeight(course,-p.z,p.x)){p.age=1;p.y=-500}
       attr.setXYZ(i,p.x,p.y,p.z);
     }
     attr.needsUpdate=true;

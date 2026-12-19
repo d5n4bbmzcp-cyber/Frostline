@@ -170,8 +170,9 @@ function makeGhost(scene){
       const arc=((end-start+384)%256)-128;
       return (start+f*arc)*TAU/256;
     }
-    rider.root.position.set(x,y+.008,-d);
-    rider.root.rotation.set(signed(6,80),0,0,'XYZ');
+    const floor=hill(id,d)+pipeHeight(id,d,x);
+    rider.root.position.set(x,Math.max(y,floor)+.008,-d);
+    rider.root.rotation.set(signed(6,80),0,pipeBank(id,d,x)*clamp(1-(y-floor)*1.5,0,1),'XYZ');
     rider.pose(r.seconds,signed(7,127),unit(10),angle(16),unit(11),unit(12),false,unit(13),{
       boardYaw:signed(8,80),bank:signed(9,127),compress:unit(14,220),brake:unit(15),
       grabReach:stride===sampleSize?clamp(signed(18,127),-1,1):0

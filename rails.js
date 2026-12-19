@@ -68,8 +68,9 @@ function meetRail(r,e,oldD,oldX,oldH){
 function stepRail(r,c,input,dt){
   const e=r.rail,oldD=r.d,oldX=r.x;
   const rise=oldD<e.d?RAIL.height/RAIL.lead:0;
-  const drive=4.2*(1-(r.speed/c.speed)**2)-GRAVITY*(r.grade+rise)-input.brake*8;
-  r.speed=clamp(r.speed+drive*dt,6,40);
+  const rush=r.rushPower*(1-input.brake);
+  const drive=4.2*(1-(r.speed/(c.speed*(1+.2*rush)))**2)-GRAVITY*(r.grade+rise)-input.brake*8;
+  r.speed=clamp(r.speed+drive*dt,6,Math.max(40+8*rush,r.speed-5*dt));
   r.vd=r.speed/Math.hypot(1,e.slopeX);
   const distance=r.vd*dt;
   r.d+=distance;
@@ -107,7 +108,7 @@ function stepRail(r,c,input,dt){
   if(meters>=3){
     const points=earn(20*Math.floor(meters)+(full?200:0)+(perfect?300:0));
     r.railMeters+=meters;r.tricks++;
-    if(full)r.railsDone++;
+    if(full){r.railsDone++;chargeRush(r,16)}
     if(perfect)r.boost=Math.max(2,r.boost);
     say((perfect?tr('SUPER ODRAZ','GREAT POP'):slipping?tr('ZOSUN','SLIP'):'SLIDE')+'  +'+num(points),.76);
     tone(perfect?880:520,.16);if(perfect)tone(1320,.21,.08);

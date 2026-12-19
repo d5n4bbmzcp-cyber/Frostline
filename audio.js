@@ -192,9 +192,9 @@ function rideAudio(r){
   const speed=clamp(r.speed/32,0,1.2);
   const slide=r.rail&&r.d>=r.rail.d;
   const cut=Math.abs(r.lean)*.48+r.skid*.82+r.soft*.4;
-  volume(noiseGain,(.012+.073*speed)*(r.air?1.36:1),.09);
-  volume(edgeGain,r.air||r.rail?0:speed*(.026+.16*cut),.05);
-  edgeFilter.frequency.setTargetAtTime(900+speed*860+cut*1350,audio.currentTime,.065);
+  volume(noiseGain,(.012+.073*speed+.048*r.rushPower+.15*avalanchePressure(r))*(r.air?1.36:1),.09);
+  volume(edgeGain,r.air||r.rail?0:speed*(.026+.16*cut+.058*r.deep+.038*r.ice),.05);
+  edgeFilter.frequency.setTargetAtTime(900+speed*860+cut*1350+1250*r.ice-480*r.deep,audio.currentTime,.065);
   if(slide)metal.frequency.setTargetAtTime(740+r.speed*50,audio.currentTime,.06);
   volume(railGain,slide?.16:0,.035);
 }
