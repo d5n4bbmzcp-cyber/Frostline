@@ -94,18 +94,32 @@ function applyFlip(root,angle){
   root.rotateX(angle);
   root.position.sub(flipPivot.set(0,.82,0).applyQuaternion(root.quaternion));
 }
-function flipStep(r,left,dt){
-  if(r.flipBuffer>0&&!r.flipping&&!r.didFlip&&(left>=.87||(r.flipTap&&left>.2))){
-    r.flipBuffer=0;
-    r.flipping=true;r.flipTime=0;
-    r.flipDuration=clamp(left-.09,.78,.99);
+// Jazdec smeruje po zápornej osi Z. Záporná rotácia okolo X je salto vpred.
+function flipDirection(tuck,brake){
+  const axis=brake-tuck;
+  return Math.abs(axis)>.55?Math.sign(axis):0;
+}
+function flipStep(r,input,left,dt){
+  if(!r.flipping&&!r.didFlip){
+    const dir=flipDirection(input.tuck,input.brake);
+    // Krátke ťuknutia sa nesčítavajú. X s tým istým smerom patrí úchopu.
+    if(!dir||input.grab||r.grabbed||dir*r.flipHold<0)r.flipHold=0;
+    if(dir&&!input.grab&&!r.grabbed)r.flipHold+=dir*dt;
+    const manual=r.flipBuffer>0&&(left>=.87||(r.flipTap&&left>.2));
+    const auto=Math.abs(r.flipHold)>=.15&&left>=.70;
+    if(manual||auto){
+      r.flipDir=manual?(r.flipRequest||dir||-1):dir;
+      r.flipBuffer=0;r.flipHold=0;
+      r.flipping=true;r.flipTime=0;
+      r.flipDuration=clamp(left-.09,manual?.78:.61,.99);
+    }
   }
   r.flipTap=false;
   if(!r.flipping)return;
   // Neskoro začaté salto sa už tesne nad snehom nedokončí samo.
   r.flipTime=Math.min(1,r.flipTime+dt/r.flipDuration);
   const t=r.flipTime;
-  r.flipAngle=-TAU*(t*t*(3-2*t));
+  r.flipAngle=r.flipDir*TAU*(t*t*(3-2*t));
   if(t>=1){
     r.flipAngle=0;r.flipping=false;r.didFlip=true;
   }

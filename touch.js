@@ -101,6 +101,7 @@ function touchGuide(){
     '<div>Zrýchliť <b>Páčka hore ↑</b></div><div>Brzdiť <b>Páčka dole ↓</b></div>'+
     '<div>Silnejší odraz <b>SKOK</b></div><div>Otočka doľava alebo doprava <b>Drž 360°</b></div>'+
     '<p>Ľavým palcom posúvaj páčku. Čím ďalej ju potiahneš, tým prudšie zatočíš. Šikmým pohybom môžeš v oblúku aj zrýchliť alebo zabrzdiť.</p>'+
+    '<p>Vo vzduchu podrž páčku hore pre frontflip alebo dole pre backflip. Pri dostatku času sa salto spustí samo. Tlačidlom SALTO ho spustíš hneď.</p>'+
     '<p>Na konci modrej rampy ťukni na SKOK a posuň palec na SALTO. Na otočku s chytením dosky podrž GRAB a presuň palec na 360°.</p>'+
     '<p>Vo vzduchu drž GRAB a posuň páčku hore na špičku (Nose Grab) alebo dole na pätku (Tail Grab). Po vyplnení ukazovateľa vráť páčku do stredu. Body získaš po úspešnom dopade.</p>'+
     '<p>Na zábradlí jemne vyvažuj páčkou. V zelenej časti ťukni na SKOK.</p>'+

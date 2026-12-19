@@ -50,7 +50,9 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 | ← → alebo A D | Oblúky a vyvažovanie na zábradlí |
 | ↑ ↓ alebo W S | Skrčenie na zrýchlenie a brzdenie šmykom |
 | Medzerník | Skok zo snehu, odraz na konci rampy alebo zoskok zo zábradlia |
-| F pri odraze | Salto. Pri neskorom stlačení ho nemusíš stihnúť dokončiť. |
+| W alebo ↑ vo vzduchu | Frontflip – salto vpred |
+| S alebo ↓ vo vzduchu | Backflip – salto vzad |
+| F pri odraze | Okamžité salto podľa smeru, bez smeru vpred |
 | Q alebo E | Otočka vo vzduchu |
 | X | Chytenie dosky vo vzduchu |
 | X + W alebo X + ↑ | Nose Grab, úchop špičky |
@@ -68,6 +70,12 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 Pri držaní **R** sleduj ukazovateľ priebehu. Ak kláves pustíš skôr, prepneš okno, skryješ kartu alebo zmeníš herný režim, odpočet sa zruší. Krátke stlačenia sa nesčítavajú. Ďalší reštart vyžaduje nové stlačenie. Na telefóne stačí v pauze ťuknúť na **Odznova**.
 
 Zvuk je pri otvorení vypnutý. Zapneš ho aj ikonou reproduktora.
+
+## Frontflip a backflip
+
+Po odraze podrž smer aspoň 0,15 sekundy. **W alebo ↑** spustí frontflip, **S alebo ↓** backflip. Na telefóne použi páčku hore alebo dole. Pri krátkom lete sa automatické salto nespustí. Rozbehnuté salto už smer nezmení. Na obyčajný skok pusti smer pri odraze.
+
+Pri držaní **X** alebo **GRAB** má prednosť úchop. Ak chceš oboje, najprv začni salto a potom chyť dosku. Na okamžitý odraz do salta môžeš použiť **F** alebo **SALTO**. Pri neskorom stlačení hrozí pád. Oba smery sa počítajú do výziev rovnako.
 
 ## Nose Grab a Tail Grab
 

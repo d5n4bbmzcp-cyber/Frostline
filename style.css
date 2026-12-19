@@ -310,3 +310,9 @@ body[data-mode=garage] #shade{background:linear-gradient(90deg,#05172ee0,#082440
   #grabTag{padding:4px 8px 6px;font-size:12px;gap:5px}
   #grabTag svg{width:26px;height:13px}
 }
+
+/* Dlhé kombinácie musia nechať voľný priestor pre skóre aj na šírku. */
+#notice.longTrick{font-size:min(3.7vw,72px)}
+@media(max-aspect-ratio:11/10){
+  #notice.longTrick{font-size:min(5.5vw,36px)}
+}

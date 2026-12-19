@@ -235,6 +235,7 @@ function resetWorld(){
 function setMode(m){
   cancelRestart();
   mode=m;keys.clear();touch.reset();
+  if(run)run.flipHold=0;
   const preview=m==='menu'||m==='garage'||m==='goals'||(m==='help'&&pausedFrom==='menu');
   const dialog=['pause','help','finish','goals'].includes(m);
   $('brand').hidden=$('shade').hidden=!preview;
@@ -278,6 +279,7 @@ function start(){
   club.last=course;saveClub();ghost.start(course,run);
   run.maxRings=events.filter(e=>e.type==='ring').length;
   run.maxGems=events.filter(e=>e.type==='gem').length;
+  $('notice').classList.remove('longTrick');
   $('notice').textContent='';$('runName').textContent=courses[course].name;
   setMode('ride');tone(330,.22);tone(495,.19,.55);tone(660,.25,1.1);
   hud();
@@ -292,7 +294,7 @@ function help(){
   dialog('help','FROSTLINE  /  OVLÁDANIE','Ako hrať',touch.enabled?touchGuide():
     '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
     '<div>Skok alebo odraz na hrane rampy <b>Medzerník</b></div><div>Otočka vo vzduchu <b>Q alebo E</b></div>'+
-    '<div>Salto pri dostatočne dlhom skoku <b>F</b></div><div>Osobný súper <b>T</b></div>'+
+    '<div>Frontflip vo vzduchu <b>Drž W alebo ↑</b></div><div>Backflip vo vzduchu <b>Drž S alebo ↓</b></div><div>Okamžité salto <b>F</b></div><div>Osobný súper <b>T</b></div>'+
     '<div>Chytenie dosky <b>Drž X</b></div><div>Špička / pätka vo vzduchu <b>X + ↑ / ↓</b></div><div>Pauza <b>P</b></div><div>Začať odznova <b>Drž R 3 sekundy</b></div>'+
     '<p>Vo vzduchu podrž X s W alebo ↑ pre Nose Grab, s S alebo ↓ pre Tail Grab. Po vyplnení ukazovateľa pusti smer. Body získaš po dopade na dosku.</p>'+
     '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
@@ -330,6 +332,7 @@ function finish(){
   [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
 }
 function say(msg,duration=.93){
+  $('notice').classList.toggle('longTrick',msg.length>26);
   $('notice').textContent=msg;run.notice=duration;
 }
 function earn(value){
@@ -362,7 +365,7 @@ function land(){
   }
   const tricks=[];
   if(r.didFlip){
-    tricks.push('SALTO');r.flips++;
+    tricks.push(r.flipDir>0?'BACKFLIP':'FRONTFLIP');r.flips++;
     if(r.turns)r.cork=true;
   }
   if(r.turns>=2&&r.grabbed)r.doubleGrab=true;
@@ -454,7 +457,10 @@ function physics(dt){
 // Stále hodnoty (napr. skóre a počty) netreba znovu zapisovať každý snímok.
 function hudText(id,value){
   const el=$(id);
-  if(el.textContent!==value)el.textContent=value;
+  if(el.textContent!==value){
+    if(id==='notice')el.classList.remove('longTrick');
+    el.textContent=value;
+  }
 }
 function hud(){
   const r=run,c=courses[course];
@@ -499,7 +505,7 @@ function hud(){
   const nearRail=r.rails.find(e=>e.d-RAIL.lead>r.d&&e.d-r.d<36);
   hudText('tip',r.hit?'Po páde pokračuješ automaticky':
     r.rail?'V zelenej časti stlač medzerník':
-    r.air?'Q / E  Otočka  ·  F  Salto  ·  X + ↑ ↓  Grab':
+    r.air?'↑ Frontflip  ·  ↓ Backflip  ·  Q / E Otočka  ·  X Grab':
     nearRail?'Zábradlie   ·   Nájdi oranžové šípky':
     nearRamp?'Koniec rampy   ·   Medzerník + F':
     r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':'');
@@ -586,7 +592,10 @@ function ok(){
 function triggerTrick(code){
   if(run.hit>0||run.falling)return;
   if(code==='Space')run.buffer=.16;
-  if(code==='KeyF'){run.flipBuffer=.30;run.flipTap=run.air}
+  if(code==='KeyF'&&!run.flipping&&!(run.air&&run.didFlip)){
+    run.flipRequest=flipDirection(held('ArrowUp','KeyW')?1:touch.tuck,held('ArrowDown','KeyS')?1:touch.brake);
+    run.flipBuffer=.30;run.flipTap=run.air;
+  }
   if(run.air&&(code==='KeyQ'||code==='KeyE'))run.spinTap=code==='KeyQ'?-1:1;
 }
 const restartHold=$('restartHold'),restartMs=3000;

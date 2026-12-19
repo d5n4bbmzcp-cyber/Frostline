@@ -44,7 +44,8 @@ function boardState(id){
     grab:0,grabbed:false,grabReach:0,grabSide:0,grabTime:0,grabAim:0,
     noseGrabs:0,tailGrabs:0,spin:0,spinTime:0,spinDir:0,turns:0,
     camX:0,camY:hill(id,0),heading:0,camLift:0,brace:0,
-    cleanLandings:0,landingCue:0,crashReason:'',spinTap:0,flipTap:false
+    cleanLandings:0,landingCue:0,crashReason:'',spinTap:0,flipTap:false,
+    flipHold:0,flipDir:-1,flipRequest:0
   };
 }
 
@@ -100,7 +101,7 @@ function rideSnow(r,c,input,dt){
 function launch(r,vertical,fromRamp){
   r.airtime=0;r.peak=0;r.showJump=0;
   r.landingCue=0;r.brace=0;r.spinTap=0;r.flipTap=false;
-  r.didFlip=false;r.flipping=false;r.flipAngle=0;
+  r.didFlip=false;r.flipping=false;r.flipAngle=0;r.flipHold=0;
   r.air=true;r.falling=false;r.vy=vertical;r.buffer=0;r.burst=54;
   resetGrab(r);r.turns=0;r.spin=0;r.spinDir=0;r.spinTime=0;
   r.ramp=null;
@@ -161,7 +162,7 @@ function remainingFlight(r){
 }
 function tricks(r,input,dt){
   const left=remainingFlight(r);
-  flipStep(r,left,dt);
+  flipStep(r,input,left,dt);
   const duration=input.grab ? .515 : .575;
   // Držanie nedá pokyn na ďalšiu nebezpečnú otočku. Nové stlačenie áno.
   const spin=r.spinTap||input.spin;
@@ -212,7 +213,7 @@ function contact(r,surface,grade,ontoRail=false){
   const loss=clamp((impact-6)*.012+Math.abs(r.lean)*.034,0,.15);
   r.dx*=1-loss;r.vd*=1-loss;
   if(!r.falling){r.showJump=1.6;land()}
-  r.flipping=false;r.flipAngle=0;
+  r.flipping=false;r.flipAngle=0;r.flipHold=0;r.flipBuffer=0;
   r.falling=false;
   return true;
 }

@@ -165,3 +165,6 @@ body:not([data-mode=ride]) #restartHold{top:12px;bottom:auto}
   .touch #grabTag svg{display:none}
   .touch #split{padding-inline:6px;font-size:11px}
 }
+@media(min-aspect-ratio:11/10) and (max-width:640px){
+  .touch #notice.longTrick{font-size:3.1vw}
+}
