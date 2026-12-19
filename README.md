@@ -1,6 +1,6 @@
 # Frostline
 
-3D snowboardová hra pre jedného hráča. Preleť cez kruhy, skĺzni sa po zábradlí a kombinuj saltá s otočkami. Na štyroch tratiach ťa čaká 12 výziev a môžeš pretekať s duchom svojej najrýchlejšej jazdy.
+3D snowboardová hra pre jedného hráča. Preleť cez kruhy, skĺzni sa po zábradlí a kombinuj saltá s otočkami. Na deviatich tratiach ťa čaká 27 výziev a môžeš pretekať s duchom svojej najrýchlejšej jazdy.
 
 ## Spustenie
 
@@ -18,15 +18,27 @@ Spúšťač sprístupní iba súbory na hranie v miestnej sieti. Pri každom spu
 
 ### Ovládanie palcami
 
+Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androidom na výšku aj na šírku. Na počítači, Macu a tablete zostáva klávesnicové ovládanie aj pri dotykovej obrazovke. Ak si v telefóne vyžiadaš verziu stránky pre počítač, prehliadač môže skryť typ zariadenia.
+
 - **Ľavá páčka** ovláda smer aj rovnováhu. Potiahni ju hore na zrýchlenie alebo dole na brzdenie. Šikmý pohyb spojí oblúk so zmenou rýchlosti. Pustením ju vrátiš do stredu.
 - **Pravým palcom** ťukni na SKOK tesne pred koncom rampy a plynulo presuň prst na SALTO. Podržaním ľavého alebo pravého tlačidla 360° určíš smer otáčania.
 - **GRAB** chytí dosku. Podrž ho a bez zdvihnutia prsta prejdi na 360°. Úchop zostane aktívny až do pustenia prsta.
 - **Dopad** sa vyhodnotí automaticky. SALTO alebo 360° začni už pri odraze. Nové ťuknutie tesne nad zemou môže skončiť pádom.
 - **Pauza** v pravom hornom rohu ponúka opakovanie jazdy a návod. Po prepnutí do inej aplikácie sa jazda pozastaví.
 
+## Nové trate 05 – 09
+
+Šípkami v menu prepínaš trate. Ak ešte nemáš uloženú jazdu, začneš pri majáku na trati **Tichý fjord**. Každá trať má vlastný bodový rekord, medaily, trojicu výziev a záznam najrýchlejšej jazdy.
+
+- **Ľadová tiesňava** vedie cez ľadové klenby. Hrany tu zaberajú o čosi pomalšie. Pred dvojitým esíčkom pod oblúkmi začni zatáčať skôr a v závere zamier na rampu pred poslednou klenbou.
+- **Horská stanica** ponúka štyri rozvetvené nájazdy. Vyber si ľavú alebo pravú stranu, obe sa započítajú rovnako. Za vlakom ťa čakajú tri zábradlia za sebou a pred cieľom posledný skok.
+- **Nad oblakmi** má desať rámp s dlhými dopadmi. Za hranou klesá svah do širokej priehlbiny. Medzi balónmi máš čas spojiť salto s niekoľkými otočkami.
+- **Ohnivá kaldera** strieda rýchle zlomy so skalnými bránami. Kryštály ťa prevedú pomedzi čadičové steny až k dvojici záverečných skokov.
+- **Tichý fjord** vedie popri ostrovčekoch a majákoch. Drž sa stopy kryštálov v širokých oblúkoch, pri druhom majáku skús obe móla a pri poslednom preleť kruhom.
+
 ## Prvá jazda
 
-1. Pri prvom spustení je vybratý **Snehový chrám**. Stlač Enter a drž W. Prvú rampu máš priamo pred sebou.
+1. Na precvičenie odrazov si šípkami vyber **Snehový chrám** (04). Stlač Enter a drž W. Prvú rampu máš priamo pred sebou.
 2. Na konci modrej rampy stlač **medzerník a F**. Jazdec sa odrazí vyššie a pri dostatočne dlhom lete spraví salto. Prelet cez tyrkysový kruh pridá body a zrýchlenie.
 3. Pokračuj rovno. Po 109 metroch ťa oranžové šípky privedú na prvé zábradlie. V zelenej časti stlač **medzerník**. Pri odraze podrž **Q alebo E** a klávesom **X** chyť dosku. Triky vo vzduchu sa započítajú po úspešnom dopade.
 4. V pauze skontroluj priebeh výziev. Dôjdi až do cieľa, aby sa výsledok uložil. Na ďalší pokus si hra zapamätá poslednú trať.
@@ -47,9 +59,11 @@ Spúšťač sprístupní iba súbory na hranie v miestnej sieti. Pri každom spu
 | P alebo Esc | Pauza a pokračovanie |
 | H | Ovládanie |
 | M | Zapnutie a vypnutie zvuku |
-| R počas jazdy | Reštart trate |
+| Drž R aspoň 3 sekundy | Reštart trate |
 | Enter v cieli | Ďalšia trať |
 | Esc v cieli | Výber trate |
+
+Pri držaní **R** sleduj ukazovateľ priebehu. Ak kláves pustíš skôr, prepneš okno, skryješ kartu alebo zmeníš herný režim, odpočet sa zruší. Krátke stlačenia sa nesčítavajú. Ďalší reštart vyžaduje nové stlačenie. Na telefóne stačí v pauze ťuknúť na **Odznova**.
 
 Zvuk je pri otvorení vypnutý. Zapneš ho aj ikonou reproduktora.
 
@@ -64,7 +78,7 @@ Na prvej rampe v **Snehovom chráme** sa odraz medzerníkom alebo tlačidlom **S
 
 ## Jazda po zábradlí
 
-Na štyroch tratiach je spolu 27 oranžových zábradlí. Vojdi na nájazd približne stredom a pusti smerové klávesy. Doska sa sama natočí naprieč. Ak sa biela značka blíži k okraju ukazovateľa, krátko stlač šípku opačným smerom. Dlhým podržaním zídeš bokom.
+Na deviatich tratiach je spolu 50 oranžových zábradlí. V cieli sa pri rozvetvení počíta iba jedna z dvoch súbežných možností. Vojdi na nájazd približne stredom a pusti smerové klávesy. Doska sa sama natočí naprieč. Ak sa biela značka blíži k okraju ukazovateľa, krátko stlač šípku opačným smerom. Dlhým podržaním zídeš bokom.
 
 Spodná čiara ukazuje, koľko zo zábradlia si prešiel. Posledných päť metrov je zelených. Vtedy stlač **medzerník** alebo dotykové tlačidlo **SKOK**. Dostaneš silnejší odraz aj krátke zrýchlenie. Ak nechceš skákať, nechaj jazdca zísť z konca.
 
@@ -98,6 +112,11 @@ Za kryštál získaš 100 bodov, za prelet kruhom 450, za každú dokončenú ot
 | Ružový žľab | 1 450 m | 4 000 | 9 500 | 18 000 |
 | Polárna noc | 1 850 m | 5 000 | 12 000 | 22 000 |
 | Snehový chrám | 1 680 m | 6 000 | 16 000 | 32 000 |
+| Ľadová tiesňava | 1 260 m | 4 500 | 11 500 | 23 000 |
+| Horská stanica | 1 440 m | 6 000 | 16 000 | 32 000 |
+| Nad oblakmi | 1 620 m | 7 500 | 20 500 | 40 000 |
+| Ohnivá kaldera | 1 800 m | 6 500 | 17 000 | 35 000 |
+| Tichý fjord | 1 560 m | 5 000 | 13 500 | 28 000 |
 
 Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `localStorage`. Po presunutí hry alebo zmene prehliadača môžeš mať samostatné výsledky.
 
@@ -106,6 +125,7 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 - `physics.js` počíta pohyb dosky, sklon, záber hrany, odrazy a tlmenie dopadu v krokoch po 1/120 sekundy.
 - `game.js` spravuje vstup, kameru, kolízie, zvuky, body a prekážky.
 - `mountain.js` obsahuje parametre tratí, panorámy, lesy a pohyblivú lanovku.
+- `trails.js` určuje profil a rozloženie nových tratí. `horizons.js` kreslí ich panorámy a `scenery.js` vytvára priestorové kulisy.
 - `rider.js` vytvára postavu, snowboard, stopy v snehu a snehový prach.
 - `freestyle.js` riadi saltá, kruhy a bonus za prelet.
 - `rails.js` riadi rozmiestnenie zábradlí, rovnováhu a odrazy. `rail-art.js` kreslí ich konštrukciu a iskry.

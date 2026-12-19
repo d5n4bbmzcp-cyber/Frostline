@@ -1,18 +1,21 @@
 'use strict';
 
+// Dotykový monitor ani veľkosť okna nerozlíšia telefón od počítača.
+// Príznak mobile môže mať aj tablet. Telefón s Androidom uvádza „Mobile“ v UA.
+function isPhone(){
+  const ua=navigator.userAgent;
+  return /\biPhone\b/i.test(ua)||/\bAndroid\b.*\bMobile\b/i.test(ua);
+}
+
 // Klávesnica má vlastný stav. Pustenie palca nesmie uvoľniť aj držaný kláves.
 function makeTouchControls(onTrick){
   const stick=$('stick'),cap=$('stickCap'),actions=$('actions');
   const buttons=Array.from(actions.querySelectorAll('button'));
   const fingers=new Map(),pressed=new Set();
-  const input={enabled:false,turn:0,brake:0,tuck:0,held:key=>pressed.has(key),reset};
+  const input={enabled:isPhone(),turn:0,brake:0,tuck:0,held:key=>pressed.has(key),reset};
   let steering=null,centerX=0,centerY=0,radius=1;
-  function enable(){
-    input.enabled=true;
-    document.body.classList.add('touch');
-  }
-  if(navigator.maxTouchPoints>0||matchMedia('(any-pointer: coarse)').matches)enable();
-  else window.addEventListener('touchstart',enable,{passive:true,once:true});
+  if(!input.enabled)return input;
+  document.body.classList.add('touch');
 
   function moveStick(e){
     if(steering!==e.pointerId)return;

@@ -73,6 +73,7 @@
   </aside>
   <button id="rotateLook" hidden><svg><use href="#rotate"/></svg>Otočiť</button>
   <footer id="hints"><span><kbd>←</kbd> <kbd>→</kbd> Výber trate</span><span><kbd>ENTER</kbd> Štart</span><span><kbd>H</kbd> Ako hrať</span></footer>
+  <div id="restartHold" role="status" hidden>Drž R na reštart · 3 s<span></span></div>
   <div id="hud" hidden>
     <div class="points"><small>SKÓRE</small><strong id="score"></strong><div><svg><use href="#gem"/></svg><span id="gems"></span> <svg class="ringIcon"><use href="#ring"/></svg> <span id="rings"></span> <b id="combo"></b></div></div>
     <div id="reward"></div>
@@ -130,6 +131,9 @@
   <div id="error" hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
   <script src="vendor/three.min.js"></script>
   <script src="mountain.js"></script>
+  <script src="trails.js"></script>
+  <script src="horizons.js"></script>
+  <script src="scenery.js"></script>
   <script src="physics.js"></script>
   <script src="rider.js"></script>
   <script src="ghost.js"></script>

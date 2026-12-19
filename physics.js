@@ -15,6 +15,7 @@ function rampHeight(remaining){
   return RAMP.rise*u*u;
 }
 function heightSample(id,d){
+  if(courses[id].height)return courses[id].height(d);
   const k=1+id*.17;
   return k*(.85*Math.sin(.063*d)+.32*Math.sin(.091*d)-.57*Math.sin(.034*d));
 }
@@ -34,7 +35,7 @@ function slope(id,d){
 }
 function boardState(id){
   return {
-    d:0,x:0,y:hill(id,0),dx:0,vd:13,vy:0,speed:13,air:false,
+    nextEvent:0,terrainFlex:0,d:0,x:0,y:hill(id,0),dx:0,vd:13,vy:0,speed:13,air:false,
     lean:0,edge:0,brake:0,duck:0,skid:0,soft:0,skidSide:1,
     boardYaw:0,bank:0,grade:slope(id,0),pitch:Math.atan(slope(id,0)),
     ramp:null,pop:0,latePop:0,buffer:0,clearance:0,
@@ -63,7 +64,10 @@ function rideSnow(r,c,input,dt){
   // oblúk väčší polomer. Pustenie ovládania dosku postupne zarovná.
   const curvature=(slope(course,r.d+2)-slope(course,r.d-2))/4;
   const load=clamp(1+curvature*r.vd*r.vd/GRAVITY,.65,1.35);
-  const grip=(1-.21*r.skid-.24*r.soft)*Math.sqrt(load);
+  // Na ľade je hrana menej ostrá. Kolená pri prejazde jamou postupne
+  // preberajú zaťaženie a na vrchole vlny sa zasa vystierajú.
+  const grip=(c.grip??1)*(1-.21*r.skid-.24*r.soft)*Math.sqrt(load);
+  if(c.height)r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86,10,dt);
   const aim=r.edge*clamp(Math.atan2(17,r.speed),.38,.88);
   const turnLimit=(49+9*Math.abs(steer)+9*reversing)*grip/Math.max(12,r.speed);
   const omega=clamp((aim-theta)*8.55*grip,-turnLimit,turnLimit);
@@ -75,7 +79,7 @@ function rideSnow(r,c,input,dt){
   theta=clamp(theta,-.97,.97);
 
   // Sila po spádnici, trenie sklznice a odpor vzduchu úmerný v².
-  const pull=5.8+course*.75;
+  const pull=c.pull??(5.8+course*.75);
   const downhill=(pull-GRAVITY*r.grade)*Math.cos(theta);
   const drag=(pull-.48)*(1-.41*r.duck)*(r.speed/c.speed)**2;
   const scrape=(.48+1.32*r.edge*r.edge+4.4*r.skid+8*r.soft)*load;
@@ -126,7 +130,7 @@ function fly(r,input,dt){
     return;
   }
   r.dx+=dt*(input.turn*4.85-.13*r.dx);
-  r.vd+=dt*(3.25+course*.45-.0044*r.vd*r.vd);
+  r.vd+=dt*((courses[course].airPull??(3.25+course*.45))-.0044*r.vd*r.vd);
   r.edge=ease(r.edge,0,8,dt);
   r.brake=ease(r.brake,0,11,dt);
   r.skid=ease(r.skid,0,12,dt);
@@ -211,6 +215,7 @@ function contact(r,surface,grade,ontoRail=false){
 
 function stepBoard(r,c,input,dt){
   r.grade=slope(course,r.d);
+  if(r.air||r.rail)r.terrainFlex=ease(r.terrainFlex,0,12,dt);
   if(r.rail){
     stepRail(r,c,input,dt);
     settleBoard(r,dt);

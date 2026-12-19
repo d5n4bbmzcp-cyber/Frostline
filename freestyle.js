@@ -4,22 +4,33 @@
 const RING_RADIUS=2.65;
 const ringOuter=keepGeometry(new T.TorusGeometry(RING_RADIUS,.164,8,64));
 const ringInner=keepGeometry(new T.TorusGeometry(RING_RADIUS,.121,8,64));
-const ringDash=keepGeometry(new T.TorusGeometry(RING_RADIUS,.159,8,10,.29));
-const ringJewel=keepGeometry(new T.OctahedronGeometry(.21));
+// Všetkých osem značiek rovnakej farby tvorí jeden zdieľaný objekt.
+// Každá dvojica sa otáča spolu s kruhom bez samostatných volaní WebGL.
+function ringMarks(base,offset,phase){
+  const vertices=[];
+  const piece=base.index?base.toNonIndexed():base;
+  for(let i=0;i<8;i++){
+    const a=TAU*i/8+phase,cos=Math.cos(a),sin=Math.sin(a);
+    const p=piece.attributes.position;
+    for(let j=0;j<p.count;j++){
+      const x=p.getX(j)+offset,y=p.getY(j);
+      vertices.push(x*cos-y*sin,x*sin+y*cos,p.getZ(j));
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  return keepGeometry(geo);
+}
+const ringDash=ringMarks(new T.TorusGeometry(RING_RADIUS,.159,8,10,.29),0,0);
+const ringJewel=ringMarks(new T.OctahedronGeometry(.21),RING_RADIUS+.38,.48);
 function buildRing(group,e){
   const ring=node(group,e.x,hill(course,e.d)+e.center,-e.d);
   const cyan=0x40f9ff, ink=0x074784;
   shape(ring,ringOuter,ink,0,0,0,1,1,1,true);
   shape(ring,ringInner,cyan,0,0,.105,1,1,1,true);
   const beads=node(ring);
-  for(let i=0;i<8;i++){
-    const a=TAU*i/8;
-    const mark=shape(beads,ringDash,0xffffff,0,0,.109,1,1,1,true);
-    mark.rotation.z=a;
-    const jewel=shape(beads,ringJewel,0x39e9ff,
-      (RING_RADIUS+.38)*Math.cos(a+.48),(RING_RADIUS+.38)*Math.sin(a+.48),0,1,1,1,true);
-    jewel.rotation.z=a+.48;
-  }
+  shape(beads,ringDash,0xffffff,0,0,.109,1,1,1,true);
+  shape(beads,ringJewel,0x39e9ff,0,0,0,1,1,1,true);
   e.obj=ring;e.beads=beads;
 }
 function updateRings(rings,t,d){
@@ -69,7 +80,7 @@ function fallPose(hit){
   return t*t*(3-2*t);
 }
 function rideCrouch(r){
-  return Math.max(r.duck,r.brace);
+  return Math.max(r.duck,r.brace,r.terrainFlex);
 }
 // Nedotočený trik doznie pri prechode do pádu, nepreskočí v jedinej snímke na 0°.
 function rideSpin(r){

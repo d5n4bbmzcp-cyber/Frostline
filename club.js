@@ -14,14 +14,40 @@ const challenges=[
   [
     ['Preleť cez tri kruhy',3,r=>r.rings],
     ['Nazbieraj 30 kryštálov',30,r=>r.gems],
-    ['Dojazdi do 90 sekúnd',1,r=>r.seconds<=90?1:0]
+    ['Dojazdi do 90 sekúnd',1,r=>r.seconds<=90?1:0,r=>bestTime(r.seconds)]
   ],
   [
     ['Preleť cez päť kruhov',5,r=>r.rings],
     ['Spoj salto a otočku v jednom skoku',1,r=>r.cork?1:0],
     ['Zvládni štyri skoky so saltom',4,r=>r.flips]
+  ],
+  [
+    ['Nazbieraj 28 kryštálov v tiesňave',28,r=>r.gems],
+    ['Preleť cez tri kruhy',3,r=>r.rings],
+    ['Prejdi slalom bez pádu',1,r=>r.falls===0?1:0]
+  ],
+  [
+    ['Prejdi 60 m po zábradliach',60,r=>Math.floor(r.railMeters)],
+    ['Dokonči štyri jazdy po zábradlí',4,r=>r.railsDone],
+    ['Predveď 12 trikov',12,r=>r.tricks]
+  ],
+  [
+    ['Zvládni šesť čistých dopadov',6,r=>r.cleanLandings],
+    ['Preleť cez sedem kruhov',7,r=>r.rings],
+    ['Urob päť sált',5,r=>r.flips]
+  ],
+  [
+    ['Prejdi kalderu do 75 sekúnd',1,r=>r.seconds<=75?1:0,r=>bestTime(r.seconds)],
+    ['Nazbieraj 32 kryštálov',32,r=>r.gems],
+    ['Predveď otočku o 720° s grabom',1,r=>r.doubleGrab?1:0]
+  ],
+  [
+    ['Dokonči dve jazdy po zábradlí',2,r=>r.railsDone],
+    ['Nazbieraj 30 kryštálov',30,r=>r.gems],
+    ['Preleť cez štyri kruhy',4,r=>r.rings]
   ]
 ];
+const challengeTotal=challenges.reduce((n,row)=>n+row.length,0);
 const requirements=[[0,0,0,1,3,6],[0,0,0,2,4,8]];
 const symbol=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>';
 function loadClub(){
@@ -64,6 +90,10 @@ function completeChallenges(r){
   return '<p class="won">★ &nbsp; Splnené výzvy &nbsp; +'+winners.length+
     (unlocks.length?'<br>Odomknutá výbava · '+unlocks.join(', '):'')+'</p>';
 }
+function courseLabel(){
+  const digits=n=>String(n).padStart(2,'0');
+  return 'TRAŤ '+digits(course+1)+' / '+digits(courses.length);
+}
 function showGoals(){
   const rows=challenges[course], values=club.best[course];
   const cards=rows.map(([name,goal],i)=>{
@@ -73,9 +103,9 @@ function showGoals(){
   }).join('');
   const n=countStars(club.best);
   const next=nextReward(n);
-  dialog('goals','★  '+n+' / 12  ·  VÝZVY',courses[course].name,
+  dialog('goals','★  '+n+' / '+challengeTotal+'  ·  VÝZVY',courses[course].name,
     '<div class="pages"><button aria-label="Predošlá trať" id="prevGoals">'+symbol('left')+'</button>'+
-    'TRAŤ 0'+(course+1)+' / 0'+courses.length+
+    courseLabel()+
     '<button aria-label="Ďalšia trať" id="nextGoals">'+symbol('right')+'</button></div>'+
     cards+'<p>Každú úlohu splň v jednej jazde. Výsledok sa uloží v cieli.</p>'+
     '<p class="prize">'+(next?'Ďalšia odmena &nbsp; · &nbsp; '+next:'Všetka výbava je odomknutá!')+'</p>',
@@ -102,7 +132,7 @@ function bestTime(s){
 }
 function updateClub(){
   const best=ghost.best(course);
-  $('goalTotal').textContent=countStars(club.best)+'/12';
+  $('goalTotal').textContent=countStars(club.best)+'/'+challengeTotal;
   $('fastest').textContent=best?'Najlepší čas  '+bestTime(best)+'    ·    Duch '+(club.showGhost?'zapnutý':'vypnutý'):'';
   const btn=$('ghostToggle');
   btn.setAttribute('aria-pressed',String(club.showGhost));
@@ -125,9 +155,9 @@ function updateSplit(r){
 }
 
 function pauseTasks(r){
-  return '<p class="subhead">VÝZVY V TEJTO JAZDE</p>'+challenges[course].map(([label,goal,measure],j)=>{
+  return '<p class="subhead">VÝZVY V TEJTO JAZDE</p>'+challenges[course].map(([label,goal,measure,progress])=>{
     const value=measure(r);
-    const count=course===2&&j===2?bestTime(r.seconds):num(Math.min(goal,value))+' / '+num(goal);
+    const count=progress?progress(r):num(Math.min(goal,value))+' / '+num(goal);
     return '<div class="task"><span>'+label+'</span><b>'+count+'</b></div>';
   }).join('');
 }
@@ -152,8 +182,8 @@ function showEquipment(){
       (i?'DOSKA':'OBLEČENIE')+'</span><b>'+items[selection[i]].name+'</b></div><div class="swatches">'+swatches+'</div></div>';
   }).join('');
   const need=Math.max(...selection.map((v,i)=>requirements[i][v]));
-  $('equipInfo').textContent=need>stars?'Ukážka  ·  Potrebuješ '+need+' ★, máš '+stars+' ★':'★  '+stars+'/12   ·   Ďalšiu výbavu získaš vo výzvach';
-  if(stars>=8)$('equipInfo').textContent='★  '+stars+'/12   ·   Všetka výbava je odomknutá';
+  $('equipInfo').textContent=need>stars?'Ukážka  ·  Potrebuješ '+need+' ★, máš '+stars+' ★':'★  '+stars+'/'+challengeTotal+'   ·   Ďalšiu výbavu získaš vo výzvach';
+  if(stars>=8)$('equipInfo').textContent='★  '+stars+'/'+challengeTotal+'   ·   Všetka výbava je odomknutá';
   $('equip').disabled=need>stars;
   for(const btn of document.querySelectorAll('.swatch')){
     btn.onclick=()=>chooseKit(Number(btn.dataset.line),Number(btn.dataset.item));

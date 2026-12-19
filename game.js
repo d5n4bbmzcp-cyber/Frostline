@@ -29,13 +29,15 @@ const keys=new Set();
 const touch=makeTouchControls(triggerTrick);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const medals=['Bronz','Striebro','Zlato'];
-const goals=[[3000,7000,14000],[4000,9500,18000],[5000,12000,22000],[6000,16000,32000]];
+const goals=courses.map(c=>c.medals);
 function medal(score){
   const count=goals[course].filter(n=>score>=n).length;
   return count?medals[count-1]:'';
 }
-const num=n=>Math.floor(n).toLocaleString('sk-SK');
-const held=(...k)=>k.some(v=>keys.has(v)||touch.held(v));
+const numbers=new Intl.NumberFormat('sk-SK');
+const num=n=>numbers.format(Math.floor(n));
+const pressed=code=>keys.has(code)||touch.held(code);
+const held=(code,alternate)=>pressed(code)||!!alternate&&pressed(alternate);
 const ease=(v,target,s,dt)=>mix(v,target,1-Math.exp(-s*dt));
 let audio,noiseGain,railGain,metal,enabled=false;
 function toggleAudio(){
@@ -84,9 +86,10 @@ function layout(){
   if(!lost&&mode!=='menu'&&mode!=='ride')renderer.render(scene,camera);
 }
 function generate(){
+  if(courses[course].layout)return generateTrail(course);
   const c=courses[course],rng=randomStream(624+course*545),list=[];
   const add=(type,d,offset)=>list.push({type,d,x:piste(course,d)+offset,offset,done:false});
-  const gap=[64,57,51,72][course];
+  const gap=c.gap;
   for(let i=0,d=48;d<c.length-44;i++,d+=gap){
     const jump=i%(course===3?2:3)===0;
     const lane=i===0?0:(rng()>.5?1:-1)*Math.floor(rng()*(c.width-(jump?5:3)));
@@ -204,11 +207,12 @@ function resetWorld(){
   const c=courses[course];
   world=node(scene);sections=new Map();events=generate();
   scene.fog=new T.Fog(c.fog,31,153);
-  hemi.color.set([0xfffaff,0xffc7d7,0x8dbdff,0xffe6ef][course]);
-  sun.color.set([0xffedd5,0xffac69,0xb7eaff,0xffd0a6][course]);
+  hemi.color.set(c.ambient);
+  sun.color.set(c.light);
   track(0,0,false,true);drawSky(course);stream(0);
 }
 function setMode(m){
+  cancelRestart();
   mode=m;keys.clear();touch.reset();
   const preview=m==='menu'||m==='garage'||m==='goals'||(m==='help'&&pausedFrom==='menu');
   const dialog=['pause','help','finish','goals'].includes(m);
@@ -230,7 +234,7 @@ function setMode(m){
 function menu(next=course){
   course=(next+courses.length)%courses.length;
   const c=courses[course];
-  $('routeNo').textContent='TRAŤ 0'+(course+1)+' / 0'+courses.length;
+  $('routeNo').textContent=courseLabel();
   $('route').textContent=c.name;$('level').textContent=c.level.toUpperCase();
   $('length').textContent=num(c.length)+' m';
   $('best').textContent='Rekord '+(records[course]?num(records[course])+' b.':'—');
@@ -245,7 +249,10 @@ function start(){
     flipAngle:0,flipBuffer:0,flipping:false,didFlip:false};
   accumulator=0;
   resetWorld();
+  run.objects=events.filter(e=>e.type!=='rail').sort((a,b)=>a.d-b.d);
   run.rails=events.filter(e=>e.type==='rail');
+  // Pri rozvetvení je možné dokončiť len jednu z paralelných koľají.
+  run.maxRails=new Set(run.rails.map(e=>e.d)).size;
   run.ramps=events.filter(e=>e.type==='ramp');
   club.last=course;saveClub();ghost.start(course,run);
   run.maxRings=events.filter(e=>e.type==='ring').length;
@@ -265,7 +272,7 @@ function help(){
     '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
     '<div>Skok alebo odraz na hrane rampy <b>Medzerník</b></div><div>Otočka vo vzduchu <b>Q alebo E</b></div>'+
     '<div>Salto pri dostatočne dlhom skoku <b>F</b></div><div>Osobný súper <b>T</b></div>'+
-    '<div>Chytenie dosky <b>Drž X</b></div><div>Pauza a reštart <b>P &nbsp; / &nbsp; R</b></div>'+
+    '<div>Chytenie dosky <b>Drž X</b></div><div>Pauza <b>P</b></div><div>Začať odznova <b>Drž R 3 sekundy</b></div>'+
     '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
     '<p>Salto aj otočku začni pri odraze. Pri dopade smeruj doskou pozdĺž jazdy. Odchýlka nad 35° alebo nedotočený trik ukončí sériu.</p>'+
     '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>',
@@ -274,7 +281,7 @@ function help(){
 function pause(){
   if(mode==='ride')dialog('pause',courses[course].name,'Pauza',
     '<div>Skóre <b>'+num(run.score)+'</b></div><div>Do cieľa <b>'+Math.ceil(courses[course].length-run.d)+' m</b></div>'+pauseTasks(run)+
-    (touch.enabled?'':'<p>R · Začať znova &nbsp; / &nbsp; H · Ovládanie</p>'),'Pokračovať');
+    (touch.enabled?'':'<p>Reštart · drž R 3 sekundy &nbsp; / &nbsp; H · Ovládanie</p>'),'Pokračovať');
   else if(mode==='pause')setMode('ride');
 }
 function finish(){
@@ -293,7 +300,7 @@ function finish(){
     num(r.score)+' bodov','<div>Medaila <b>'+(medal(r.score)||'—')+'</b></div>'+target+'<div>'+(faster?'Nový najlepší čas':'Čas')+' <b>'+bestTime(r.seconds)+'</b></div>'+
     '<div>Časový bonus <b>+'+num(bonus)+'</b></div><div>Kryštály <b>'+r.gems+' / '+r.maxGems+'</b></div>'+
     '<div>Kruhy <b>'+r.rings+' / '+r.maxRings+'</b></div>'+
-    '<div>Zábradlia <b>'+r.railsDone+' / '+r.rails.length+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
+    '<div>Zábradlia <b>'+r.railsDone+' / '+r.maxRails+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
     '<div>Triky <b>'+r.tricks+'</b></div><div>Čisté dopady <b>'+r.cleanLandings+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
     completed+(!canSave||!ghost.persisted()?'<p>Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.</p>':''),'Ďalšia trať');
   [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
@@ -368,12 +375,13 @@ function physics(dt){
     if(entry)r.ramp=entry;
   }
   stepBoard(r,c,input,dt);
-  for(const e of events){
-    if(e.type==='rail'){
-      if(r.d>=e.d-RAIL.lead&&r.d<e.end)meetRail(r,e,old,oldX,oldH);
-      continue;
-    }
-    if(e.done||e.d<old||e.d-r.d>RAMP.length||r.hit)continue;
+  // Jazda pokračuje iba vpred. Testujeme len krátke okno pred doskou.
+  const objects=r.objects;
+  while(r.nextEvent<objects.length&&objects[r.nextEvent].d<old)r.nextEvent++;
+  for(let i=r.nextEvent;i<objects.length&&!r.hit;i++){
+    const e=objects[i];
+    if(e.d-r.d>RAMP.length)break;
+    if(e.done)continue;
     const dx=Math.abs(r.x-e.x);
     if(e.type==='ramp'&&!r.ramp&&dx<=RAMP.width&&r.d<e.d){
       const h=rampHeight(e.d-r.d);
@@ -409,6 +417,9 @@ function physics(dt){
     }
     if(e.type==='pine'&&dx<1.26&&r.clearance<3.86)crash();
     if(e.type==='rock'&&dx<1.24&&r.clearance<1.04)crash();
+  }
+  for(const e of r.rails){
+    if(r.d>=e.d-RAIL.lead&&r.d<e.end)meetRail(r,e,old,oldX,oldH);
   }
   r.d=Math.min(c.length,r.d);ghost.step(r);
   if(r.d>=c.length)finish();
@@ -541,7 +552,20 @@ function triggerTrick(code){
   if(code==='KeyF'){run.flipBuffer=.30;run.flipTap=run.air}
   if(run.air&&(code==='KeyQ'||code==='KeyE'))run.spinTap=code==='KeyQ'?-1:1;
 }
-function control(code){
+const restartHold=$('restartHold'),restartMs=3000;
+let restartSince=null;
+function cancelRestart(){
+  restartSince=null;
+  restartHold.hidden=true;
+}
+function updateRestart(now){
+  if(restartSince===null)return;
+  if(document.hidden||lost)return cancelRestart();
+  const progress=(now-restartSince)/restartMs;
+  if(progress>=1)start(); // setMode zruší odpočet aj pri ďalšom držaní R.
+  else restartHold.firstElementChild.style.transform='scaleX('+Math.max(0,progress)+')';
+}
+function control(code,now=performance.now()){
   if(lost)return;
   if(code==='KeyM'){toggleAudio();return}
   if(code==='Enter'){ok();return}
@@ -561,8 +585,13 @@ function control(code){
     if(code==='ArrowLeft'||code==='KeyA')menu(course-1);
     if(code==='ArrowRight'||code==='KeyD')menu(course+1);
     if(code==='Space')start();
-  }else if(code==='KeyR')start();
-  else if(code==='Escape'&&mode==='finish')menu();
+  }else if(code==='KeyR'){
+    if(restartSince===null&&!document.hidden){
+      restartSince=now;
+      restartHold.hidden=false;
+      updateRestart(now);
+    }
+  }else if(code==='Escape'&&mode==='finish')menu();
   else if(code==='Escape'||code==='KeyP')pause();
   else if(mode==='ride'){
     keys.add(code);
@@ -577,16 +606,28 @@ window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.code==='Tab')return;
   if((e.code==='Enter'||e.code==='Space')&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
-  if(!e.repeat)control(e.code);
+  if(!e.repeat)control(e.code,e.timeStamp);
 });
-window.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('keyup',e=>{
+  keys.delete(e.code);
+  if(e.code==='KeyR'){
+    // Aj pri nízkom FPS môže tretia sekunda uplynúť medzi dvomi snímkami.
+    updateRestart(e.timeStamp);
+    cancelRestart();
+  }
+});
 window.addEventListener('resize',layout);
-window.addEventListener('blur',()=>{keys.clear();if(mode==='ride')pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='ride')pause()});
+function loseFocus(){
+  cancelRestart();keys.clear();
+  if(mode==='ride')pause();
+}
+window.addEventListener('blur',loseFocus);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
 let lost=false;
 $('world').addEventListener('webglcontextlost',event=>{
   event.preventDefault();
   lost=true;
+  cancelRestart();
   if(mode==='ride')pause();
   $('error').textContent='Obnovujem 3D grafiku… Ak sa obraz nevráti, obnov stránku.';
   $('error').hidden=false;
@@ -597,6 +638,7 @@ $('world').addEventListener('webglcontextrestored',()=>{
 });
 let previous=performance.now(),accumulator=0;
 function frame(now){
+  if(restartSince!==null)updateRestart(now);
   const dt=clamp((now-previous)/1000,0,.1);previous=now;
   if(railGain){
     const slide=enabled&&mode==='ride'&&!document.hidden&&run.rail&&run.d>=run.rail.d;

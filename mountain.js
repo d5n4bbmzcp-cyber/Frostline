@@ -8,16 +8,20 @@ function randomStream(seed) {
   return () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
 }
 const courses = [
-  {name:'Slnečné sedlo', level:'Ľahká', length:1050, width:12, speed:24,
+  {name:'Slnečné sedlo', level:'Ľahká', length:1050, width:12, speed:24,gap:64,
+   medals:[3000,7000,14000],ambient:0xfffaff,light:0xffedd5,
    sky:['#208fd6','#81d6fa','#fff5dc'], fog:0xd9edff, snow:0xe9f5ff, shade:0xa6c8ea,
    peaks:['#f5fcff','#99c3e3','#6393c3','#4076a4'], tree:0x155367, sun:'#fffce4'},
-  {name:'Ružový žľab', level:'Stredná', length:1450, width:10, speed:27,
+  {name:'Ružový žľab', level:'Stredná', length:1450, width:10, speed:27,gap:57,
+   medals:[4000,9500,18000],ambient:0xffc7d7,light:0xffac69,
    sky:['#6654ac','#fb8a9b','#ffde93'], fog:0xffdbc9, snow:0xffe6e5, shade:0xb0a5d6,
    peaks:['#ffebc4','#d894a8','#9c6c9e','#633e83'], tree:0x373057, sun:'#fff4b5'},
-  {name:'Polárna noc', level:'Ťažká', length:1850, width:9, speed:31,
+  {name:'Polárna noc', level:'Ťažká', length:1850, width:9, speed:31,gap:51,
+   medals:[5000,12000,22000],ambient:0x8dbdff,light:0xb7eaff,
    sky:['#070c3b','#144582','#63c7d0'], fog:0x61b6cb, snow:0x9dc6ec, shade:0x5474ad,
    peaks:['#9ae6ff','#4576ac','#254686','#152658'], tree:0x092044, sun:'#edffff'},
-  {name:'Snehový chrám', level:'Športová', length:1680, width:13, speed:27,
+  {name:'Snehový chrám', level:'Športová', length:1680, width:13, speed:27,gap:72,
+   medals:[6000,16000,32000],ambient:0xffe6ef,light:0xffd0a6,
    sky:['#398daa','#9cd8d7','#ffd2b3'], fog:0xffdfce, snow:0xfff6f1, shade:0x9dbbd2,
    peaks:['#fff6dd','#ffc8ae','#588aa3','#2a506e'], tree:0x124b58, sun:'#fff8d1'}
 ];
@@ -29,6 +33,7 @@ function drawSky(id) {
   const grad = g.createLinearGradient(0,0,0,470);
   c.sky.forEach((v,i)=>grad.addColorStop(i/2,v));
   g.fillStyle=grad; g.fillRect(0,0,w,h);
+  if(c.path){drawHorizon(g,id,c,rnd);return}
   function polygon(fill,...points){
     g.beginPath(); points.forEach(([x,y])=>g.lineTo(x,y));
     g.closePath(); g.fillStyle=fill; g.fill();
@@ -264,6 +269,7 @@ function rock(batch,x,z,r,c){
   }
 }
 function piste(id,d){
+  if(courses[id].path)return courses[id].path(d);
   if(id===3){
     const z=Math.max(0,d-76), fade=clamp(z/90,0,1);
     return fade*fade*(3-2*fade)*(8*Math.sin(.015*z)+4*Math.sin(.025*z));
@@ -394,35 +400,45 @@ function createSection(parent,id,s) {
     lane(-W,W,0,rng()*.052,rng()*.052);
     for(const dir of [-1,1]){
       const near=W*dir;
-      lane(near,near+dir*22,0,.12+rng()*.09,.16);
+      if(c.path){
+        const drop=id===6?5:id===8?2.5:0;
+        lane(near,near+dir*3,0,.17,.22);
+        const point=(u,y,t)=>[center(t)+dir*(W+u),y,-t];
+        b.quad(point(3,0,d),point(6,-drop,d),point(6,-drop,d+3),point(3,0,d+3),tone(.75),tone(.58));
+        const water=id===8;
+        const tint=water?(d%12===0?0x739ab8:0x6792af):id===6?0xfffcf4:tone(.34);
+        b.quad(point(6,-drop,d),point(65,-drop,d),point(65,-drop,d+3),point(6,-drop,d+3),tint,water?0x79a3bf:tint);
+      }else lane(near,near+dir*22,0,.12+rng()*.09,.16);
       lane(near-dir*.2,near+dir*.2,.011,.44);
       if(d%9===0) lane(near-dir*.59,near-dir*.41,.012,.82);
-      const rim=(a,t)=>[center(t)+dir*a,.08*(a-W-3)*(2+Math.sin(t*.09)+Math.cos(t*.17)), -t];
-      const p=[x+dir*(W+3),0,-d],q=[xx+dir*(W+3),0,-d-3];
-      b.quad(p,q,rim(W+26,d+3),rim(W+26,d),tone(.25+rng()*.6),tone(.18+rng()*.55));
-      if(id===3){
-        const phase=(d%288+288)%288;
-        const pagoda=dir===1?54:195;
-        if(phase===pagoda)templePagoda(b,x+dir*22,d,-dir*.31);
-        if(Math.abs(phase-pagoda)>13&&Math.abs(phase-114)>6&&d%9===0){
-          const tx=x+dir*(W+2+rng()*4);
-          b.oval(tx+.74,.018,-d+.87,2.93,1.48,tone(.6),1.11);
-          if(d%45===0)blossom(b,tx,d,rng);
-          else tree(b,tx,0,-d,3+rng()*4.6,c,rng);
-          tree(b,x+dir*(W+11+rng()*7),0,-d,6+rng()*6,c,rng);
+      if(!c.path){
+        const rim=(a,t)=>[center(t)+dir*a,.08*(a-W-3)*(2+Math.sin(t*.09)+Math.cos(t*.17)), -t];
+        const p=[x+dir*(W+3),0,-d],q=[xx+dir*(W+3),0,-d-3];
+        b.quad(p,q,rim(W+26,d+3),rim(W+26,d),tone(.25+rng()*.6),tone(.18+rng()*.55));
+        if(id===3){
+          const phase=(d%288+288)%288;
+          const pagoda=dir===1?54:195;
+          if(phase===pagoda)templePagoda(b,x+dir*22,d,-dir*.31);
+          if(Math.abs(phase-pagoda)>13&&Math.abs(phase-114)>6&&d%9===0){
+            const tx=x+dir*(W+2+rng()*4);
+            b.oval(tx+.74,.018,-d+.87,2.93,1.48,tone(.6),1.11);
+            if(d%45===0)blossom(b,tx,d,rng);
+            else tree(b,tx,0,-d,3+rng()*4.6,c,rng);
+            tree(b,x+dir*(W+11+rng()*7),0,-d,6+rng()*6,c,rng);
+          }
+          if(d%18===9)templeLantern(b,x+dir*(W+.21),d);
+          if(dir===1&&phase===114&&d<c.length)torii(b,d);
+        }else if(d%6===0){
+          const tx=x+dir*(W+1+rng()*4), h=3+rng()*6;
+          b.oval(tx+1.5,.018,-d+.7,h*.34,h*.18,tone(.65),h*.26);
+          tree(b,tx,0,-d,h,c,rng);
+          tree(b,x+dir*(W+7+rng()*14),0,-d-rng()*3,7+rng()*11,c,rng);
         }
-        if(d%18===9)templeLantern(b,x+dir*(W+.21),d);
-        if(dir===1&&phase===114&&d<c.length)torii(b,d);
-      }else if(d%6===0){
-        const tx=x+dir*(W+1+rng()*4), h=3+rng()*6;
-        b.oval(tx+1.5,.018,-d+.7,h*.34,h*.18,tone(.65),h*.26);
-        tree(b,tx,0,-d,h,c,rng);
-        tree(b,x+dir*(W+7+rng()*14),0,-d-rng()*3,7+rng()*11,c,rng);
-      }
-      if(id!==3&&d%24===0){
-        const x1=x+near;
-        b.quad([x1-.065,0,-d],[x1+.065,0,-d],[x1+.065,1.7,-d],[x1-.065,1.7,-d],0x293f68);
-        b.tri([x1,1.72,-d],[x1-dir*.94,1.43,-d],[x1,.98,-d],0xff5033);
+        if(id!==3&&d%24===0){
+          const x1=x+near;
+          b.quad([x1-.065,0,-d],[x1+.065,0,-d],[x1+.065,1.7,-d],[x1-.065,1.7,-d],0x293f68);
+          b.tri([x1,1.72,-d],[x1-dir*.94,1.43,-d],[x1,.98,-d],0xff5033);
+        }
       }
       // Jemné stopy po ratraku a starších oblúkoch.
       for(let j=0;j<6;j++){
@@ -436,12 +452,13 @@ function createSection(parent,id,s) {
       b.tri([u,.012,v],[u+.04+rng()*.13,.012,v],[u+.14,.012,v-.1-rng()*.64],tone(rng()*.31));
     }
   }
+  if(c.path)trailScenery(b,id,s);
   b.mesh(parent,id);
 }
 
 // Lanovka vedie naprieč svahom.
 function lift(parent,id,d){
-  if(id===3)return null;
+  if(id===3||courses[id].path)return null;
   const liftRoot=node(parent,piste(id,d),hill(id,d),-d);
   liftRoot.rotation.y=.36;
   for(const x of [-18,18]){
