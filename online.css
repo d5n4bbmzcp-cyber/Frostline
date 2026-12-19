@@ -102,3 +102,29 @@ body:not([data-mode=menu]) #onlineToggle{display:none}
   .touch #veil[data-screen=finish] section #content{grid-row:1/7}
 }
 #onlineSecure{display:block;color:var(--lime);padding:10px 0;font-size:16px}
+
+#onlineViews{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;
+  padding:4px;margin:12px 0;background:#061932;border-radius:10px;
+}
+#onlineViews button{min-height:38px;font-size:15px}
+#onlineViews button[aria-pressed=true]{background:var(--lime);color:var(--navy);text-decoration:none}
+#onlineTarget{color:#7eeaff;margin-bottom:8px;font-size:14px}
+.profileLevel{background:linear-gradient(112deg,#154466,#123052);padding:14px;border-radius:12px}
+#riderLevel{font:28px Rush,sans-serif;text-transform:uppercase}
+#riderXP{color:var(--lime);font-size:18px}
+.xpTrack{background:#071d35;height:7px;overflow:hidden;border-radius:6px;margin:10px 0 7px}
+#xpFill{height:100%;background:var(--lime);border-radius:inherit}
+#xpNext,#profileView p{font-size:13px;color:#c9dff4}
+.profileStats{margin:12px 0;text-align:center;gap:8px}
+.profileStats div{flex:1;background:#ffffff0b;padding:9px 0;border-radius:8px}
+.profileStats small{margin-bottom:3px}
+#riderTable{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0 14px;font-variant-numeric:tabular-nums}
+#riderTable th,#riderTable td{padding:7px 0;font-weight:inherit;text-align:right;border-bottom:1px solid #ffffff20}
+#riderTable th:first-child{text-align:left;padding-right:4px}
+#riderTable thead{color:#86eaff}
+#riderTable td{white-space:nowrap;padding-left:7px}
+#riderTable td[data-medal="1"]{color:#ffb882}
+#riderTable td[data-medal="2"]{color:#cae2ff}
+#riderTable td[data-medal="3"]{color:#ffdd60}
+@media(max-width:365px){#riderTable{font-size:12px}}

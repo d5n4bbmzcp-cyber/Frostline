@@ -202,16 +202,39 @@
             <button id="onlineCheck" data-en="Check verification">Skontrolovať overenie</button>
           </div>
         </div>
-        <button id="onlineSubmit" hidden></button>
-        <div class="onlineRow onlineBest">
-          <span data-en="Your online best">Tvoj online rekord</span><b id="onlineOwn">—</b>
+        <div id="onlineViews">
+          <button id="boardTab" aria-controls="boardView" aria-pressed="true" data-en="Top 10">Top 10</button>
+          <button id="profileTab" aria-controls="profileView" aria-pressed="false" data-en="My profile">Môj profil</button>
         </div>
-        <div class="onlineRow">
-          <small>Top 10</small>
-          <button id="onlineRefresh" data-en="Refresh">Obnoviť</button>
+        <div id="boardView">
+          <button id="onlineSubmit" hidden></button>
+          <div class="onlineRow onlineBest">
+            <span data-en="Your online best">Tvoj online rekord</span><b id="onlineOwn">—</b>
+          </div>
+          <div class="onlineRow">
+            <small>Top 10</small>
+            <button id="onlineRefresh" data-en="Refresh">Obnoviť</button>
+          </div>
+          <p id="onlineTarget" hidden></p>
+          <ol id="onlineList" role="list"></ol>
+          <p id="onlineEmpty" data-en="No results yet. You can submit yours at the finish.">Zatiaľ bez výsledkov. Svoj môžeš odoslať v cieli.</p>
         </div>
-        <ol id="onlineList" role="list"></ol>
-        <p id="onlineEmpty" data-en="No results yet. You can submit yours at the finish.">Zatiaľ bez výsledkov. Svoj môžeš odoslať v cieli.</p>
+        <div id="profileView" hidden>
+          <div class="profileLevel">
+            <div class="onlineRow"><b id="riderLevel"></b><span id="riderXP"></span></div>
+            <div class="xpTrack"><div id="xpFill"></div></div>
+            <div id="xpNext"></div>
+          </div>
+          <div class="onlineRow profileStats">
+            <div><small data-en="Records">Rekordy</small><span id="riderRecords"></span></div>
+            <div><small data-en="Medals">Medaily</small><span id="riderMedals"></span></div>
+          </div>
+          <table id="riderTable">
+            <thead><tr><th data-en="Course">Trať</th><th>Freestyle</th><th data-en="Escape">Lavína</th></tr></thead>
+            <tbody id="riderRows"></tbody>
+          </table>
+          <p data-en="Earn 50 XP for your first online result on each board and 50 XP for every Freestyle medal.">Za prvý online výsledok v každom rebríčku získaš 50 XP a za každú medailu vo Freestyle ďalších 50 XP.</p>
+        </div>
       </div>
     </div>
   </dialog>

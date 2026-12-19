@@ -18,6 +18,8 @@ Vo VS Code môžeš otvoriť celý priečinok a použiť **Run → Start Debuggi
 
 Prihlásení hráči vidia desať najlepších a svoj online rekord. Prezývka vzniká z identifikátora účtu a na oboch zariadeniach bude rovnaká. Prihlasovanie a obnovu hesla zabezpečuje Firebase Authentication. Firestore ukladá pri identifikátore hráča len číslo výsledku pre zvolený režim a trať. E-mail a heslo do rebríčka nepatria. Výbava, výzvy a záznamy ducha zostávajú v zariadení.
 
+**Môj profil** pod ikonou pohára ukazuje tvoje odoslané rekordy na všetkých deviatich tratiach. Za prvý výsledok v každom z 18 rebríčkov a za každú z 27 medailí vo Freestyle získaš 50 XP. Každých 250 XP postúpiš o úroveň, najvyššia je 10. Počítajú sa aj skoršie online výsledky. Opakovanie rovnakej jazdy bez zlepšenia XP nepridá. Karta **Top 10** ukáže rozdiel potrebný na predbehnutie ďalšieho jazdca. Ak si mimo desiatky, cieľom je predbehnúť desiateho.
+
 Pravidlá povoľujú pridanie a zlepšenie iba vlastného výsledku po overení e-mailu a kontrolujú jeho typ aj rozsah. Výsledok počíta prehliadač. Server neprehráva jazdu na overenie jej priebehu, preto ber rebríček ako priateľskú súťaž.
 
 ## Hra na telefóne

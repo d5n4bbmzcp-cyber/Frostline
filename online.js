@@ -81,11 +81,81 @@
     for(const node of panel.querySelectorAll('input,button:not(#onlineClose)'))node.disabled=busy;
     submit.disabled=busy||!canSubmit;
   }
+  function showProfile(active){
+    $('profileView').hidden=!active;
+    $('boardView').hidden=active;
+    $('profileTab').setAttribute('aria-pressed',String(active));
+    $('boardTab').setAttribute('aria-pressed',String(!active));
+    panel.scrollTop=0;
+  }
   function clearBoard(){
+    showProfile(false);
+    if(context){context.loaded=false;context.profileReady=false;context.best=undefined}
+    $('riderRows').replaceChildren();
+    for(const id of ['riderLevel','riderXP','xpNext','riderRecords','riderMedals','onlineTarget'])$(id).textContent='';
+    $('onlineTarget').hidden=true;
     list.replaceChildren();
     $('onlineEmpty').hidden=submit.hidden=true;
     canSubmit=false;
     own.textContent='—';
+  }
+  function showTarget(board,results,uid,best){
+    const target=$('onlineTarget');
+    const place=results.findIndex(row=>row.id===uid);
+    target.hidden=best===undefined;
+    if(target.hidden)return;
+    if(place===0){
+      target.textContent=tr('Vedieš rebríček!','You lead the board!');
+      return;
+    }
+    const rival=place<0?results.at(-1):results[place-1];
+    if(!rival){target.hidden=true;return}
+    const gap=Math.abs(rival.data().value-best)+1;
+    target.textContent=tr('Predbehni ','Beat ')+alias(rival.id)+'  ·  '+
+      (board.escape?'−'+decimal(gap/1000,3)+' s':'+'+num(gap)+tr(' b.',' pts'));
+  }
+
+  // Profil zostavíme len na požiadanie z vlastných výsledkov. Opakované
+  // prepnutie kariet v tom istom okne nepotrebuje ďalšie čítania.
+  async function readProfile(board,{F,db,auth}){
+    const uid=auth.currentUser.uid;
+    const value=async id=>{
+      if(id===board.id&&board.loaded)return board.best;
+      const snapshot=await F.getDoc(F.doc(db,'boards',id,'entries',uid));
+      return snapshot.data()?.value;
+    };
+    const rows=await Promise.all(courses.map((_,i)=>Promise.all([value('free-'+i),value('escape-'+i)])));
+    if(context!==board||auth.currentUser?.uid!==uid)return;
+    let records=0,medals=0;
+    const body=$('riderRows');
+    body.replaceChildren();
+    rows.forEach(([points,time],i)=>{
+      records+=Number(points!==undefined)+Number(time!==undefined);
+      const count=courses[i].medals.filter(score=>points>=score).length;
+      medals+=count;
+      const row=body.insertRow();
+      const name=document.createElement('th');
+      name.scope='row';
+      name.textContent=labelFor(courses[i].name);
+      row.append(name);
+      const score=row.insertCell();
+      score.textContent=points===undefined?'—':num(points);
+      if(count){
+        score.dataset.medal=count;
+        score.title=labelFor(['Bronz','Striebro','Zlato'][count-1]);
+      }
+      row.insertCell().textContent=time===undefined?'—':display({escape:true},time);
+    });
+    const xp=50*(records+medals),level=1+Math.floor(xp/250);
+    $('riderLevel').textContent=tr('Úroveň ','Level ')+level;
+    $('riderXP').textContent=num(xp)+' XP';
+    $('xpFill').style.width=(level===10?100:xp%250/2.5)+'%';
+    $('xpNext').textContent=level===10?tr('Najvyššia úroveň','Max level'):
+      tr('Do ďalšej úrovne chýba ','Next level in ')+(250-xp%250)+' XP';
+    $('riderRecords').textContent=records+' / '+(courses.length*2);
+    $('riderMedals').textContent=medals+' / '+(courses.length*3);
+    board.profileReady=true;
+    showProfile(true);
   }
   async function readBoard(board,{F,db,auth}){
     const user=auth.currentUser;
@@ -94,6 +164,8 @@
     const [results,mine]=await Promise.all([F.getDocs(top),F.getDoc(F.doc(entries,user.uid))]);
     if(context!==board)return;
     const best=mine.data()?.value;
+    board.best=best;board.loaded=true;board.profileReady=false;
+    showTarget(board,results.docs,user.uid,best);
     own.textContent=mine.exists()?display(board,best):'—';
     list.replaceChildren();
     results.docs.forEach((doc,i)=>{
@@ -145,6 +217,7 @@
         if(context!==board)return;
         const user=session.auth.currentUser;
         showAccount(user);
+        if(action===readProfile){message('');return}
         if(user)await readBoard(board,session);
         else clearBoard();
         if(context===board)message(note||'');
@@ -230,6 +303,11 @@
     return auth.currentUser.emailVerified?tr('E-mail je overený.','Email verified.'):
       tr('E-mail ešte nie je overený.','Email is not verified yet.');
   });
+  $('profileTab').onclick=()=>{
+    if(context?.profileReady)showProfile(true);
+    else perform(readProfile);
+  };
+  $('boardTab').onclick=()=>showProfile(false);
   $('onlineRefresh').onclick=()=>perform();
   submit.onclick=()=>perform(post);
 })();
