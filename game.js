@@ -39,37 +39,6 @@ const num=n=>numbers.format(Math.floor(n));
 const pressed=code=>keys.has(code)||touch.held(code);
 const held=(code,alternate)=>pressed(code)||!!alternate&&pressed(alternate);
 const ease=(v,target,s,dt)=>mix(v,target,1-Math.exp(-s*dt));
-let audio,noiseGain,railGain,metal,enabled=false;
-function toggleAudio(){
-  $('audio').blur();
-  if(!audio){
-    const Context=window.AudioContext||window.webkitAudioContext;
-    if(!Context)return;
-    audio=new Context();
-    const length=audio.sampleRate*2, buffer=audio.createBuffer(1,length,audio.sampleRate);
-    const data=buffer.getChannelData(0);
-    for(let i=0;i<length;i++)data[i]=Math.random()*2-1;
-    const wind=audio.createBufferSource(), low=audio.createBiquadFilter();noiseGain=audio.createGain();
-    wind.buffer=buffer;wind.loop=true;low.frequency.value=950;noiseGain.gain.value=0;
-    wind.connect(low).connect(noiseGain).connect(audio.destination);
-    metal=audio.createBiquadFilter();metal.type='bandpass';metal.Q.value=3.5;
-    railGain=audio.createGain();railGain.gain.value=0;
-    wind.connect(metal).connect(railGain).connect(audio.destination);wind.start();
-  }
-  audio.resume();enabled=!enabled;
-  $('audio').querySelector('use').setAttribute('href',enabled?'#sound':'#mute');
-  $('audio').setAttribute('aria-label',enabled?'Vypnúť zvuk':'Zapnúť zvuk');
-  tone(480,.13);tone(720,.23,.09);
-}
-function tone(hz,len,delay=0,wave='sine'){
-  if(!enabled)return;
-  const osc=audio.createOscillator(), gain=audio.createGain(),t=audio.currentTime+delay;
-  osc.frequency.value=hz;osc.type=wave;
-  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.105,t+.012);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+len);
-  osc.connect(gain).connect(audio.destination);osc.start(t);osc.stop(t+len);
-}
-
 function layout(){
   const w=innerWidth,h=innerHeight;
   const maxPixels=touch.enabled?1350000:2950000;
@@ -234,7 +203,7 @@ function resetWorld(){
 }
 function setMode(m){
   cancelRestart();
-  mode=m;keys.clear();touch.reset();
+  mode=m;keys.clear();touch.reset();syncAudio();
   if(run)run.flipHold=0;
   const preview=m==='menu'||m==='garage'||m==='goals'||(m==='help'&&pausedFrom==='menu');
   const dialog=['pause','help','finish','goals'].includes(m);
@@ -356,7 +325,7 @@ function crash(reason=''){
   r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
   r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
   r.spring=0;r.compress=0;r.ringFlash=0;
-  r.boost=0;say('PÁD',.91);tone(83,.32,0,'triangle');
+  r.boost=0;say('PÁD',.91);snowSound('fall');
 }
 function land(){
   const r=run;
@@ -380,7 +349,7 @@ function land(){
     r.tricks+=r.turns+Number(r.grabbed)+Number(r.didFlip);
     r.boost=Math.max(r.boost,1.7);
     say(tricks.join(' + ')+'   +'+num(points),1.18);tone(622,.19);tone(932,.26,.086);
-  }else tone(133,.15,0,'triangle');
+  }
   resetGrab(r);r.spin=0;r.spinDir=0;
 }
 
@@ -442,7 +411,7 @@ function physics(dt){
         reward.classList.remove('pop');
         void reward.offsetWidth;
         reward.classList.add('pop');
-        r.gems++;tone(520+65*(r.chain%6),.2);
+        r.gems++;tone([523,587,659,784,880,1047][(r.chain-1)%6],.3);
       }else if(dx>2.8){r.chain=0;r.combo=1}
     }
     if(e.type==='pine'&&dx<1.26&&r.clearance<3.86)crash();
@@ -668,7 +637,10 @@ function loseFocus(){
   if(mode==='ride')pause();
 }
 window.addEventListener('blur',loseFocus);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)loseFocus();
+  syncAudio();
+});
 let lost=false;
 $('world').addEventListener('webglcontextlost',event=>{
   event.preventDefault();
@@ -686,13 +658,7 @@ let previous=performance.now(),accumulator=0;
 function frame(now){
   if(restartSince!==null)updateRestart(now);
   const dt=clamp((now-previous)/1000,0,.1);previous=now;
-  if(railGain){
-    const slide=enabled&&mode==='ride'&&!document.hidden&&run.rail&&run.d>=run.rail.d;
-    if(slide)metal.frequency.setTargetAtTime(740+run.speed*50,audio.currentTime,.06);
-    railGain.gain.setTargetAtTime(slide?.12:0,audio.currentTime,.035);
-  }
-  if(noiseGain)noiseGain.gain.setTargetAtTime(enabled&&mode==='ride'&&!document.hidden?
-    .014+run.speed*.0019+(run.air?0:Math.abs(run.lean)*.05+run.skid*.095+run.compress*.12):0,audio.currentTime,.07);
+  rideAudio(run);
   if(!lost&&(mode==='menu'||mode==='garage'||mode==='ride')){
     clock+=dt;
     if(mode==='ride'){

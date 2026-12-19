@@ -106,8 +106,8 @@ function launch(r,vertical,fromRamp){
   resetGrab(r);r.turns=0;r.spin=0;r.spinDir=0;r.spinTime=0;
   r.ramp=null;
   r.latePop=(fromRamp&&!r.pop) ? .1 : 0;
+  if(fromRamp||vertical-r.grade*r.vd>3)snowSound('jump',fromRamp?1:.72);
   if(fromRamp){
-    tone(245,.24);
     if(r.pop>.68)say('SUPER ODRAZ',.43);
   }
   r.pop=0;
@@ -212,7 +212,10 @@ function contact(r,surface,grade,ontoRail=false){
   r.burst=Math.round(clamp(impact*9,22,125));
   const loss=clamp((impact-6)*.012+Math.abs(r.lean)*.034,0,.15);
   r.dx*=1-loss;r.vd*=1-loss;
-  if(!r.falling){r.showJump=1.6;land()}
+  if(!r.falling){
+    if(!ontoRail)snowSound('land',impact/13);
+    r.showJump=1.6;land();
+  }
   r.flipping=false;r.flipAngle=0;r.flipHold=0;r.flipBuffer=0;
   r.falling=false;
   return true;
