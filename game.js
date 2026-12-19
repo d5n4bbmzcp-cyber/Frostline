@@ -107,7 +107,7 @@ function finishGate(group,c){
   }
   const cv=document.createElement('canvas');cv.width=512;cv.height=128;
   const g=cv.getContext('2d');g.fillStyle='#d4ff46';g.textAlign='center';
-  g.font='italic 900 105px sans-serif';g.fillText(tr('CIEĽ','FINISH'),256,105);
+  g.font='italic 900 105px sans-serif';g.fillText(escapeSelected?tr('ÚNIK','ESCAPE'):tr('CIEĽ','FINISH'),256,105);
   const plane=new T.Mesh(new T.PlaneGeometry(7,1.82),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));
   plane.position.set(0,6.57,.32);gate.add(plane);
 }
@@ -216,12 +216,13 @@ function setMode(m){
   $('menu').hidden=$('hints').hidden=m!=='menu';
   document.body.dataset.mode=m;
   $('garage').hidden=$('rotateLook').hidden=m!=='garage';
-  $('ghostToggle').hidden=m==='garage';
+  $('ghostToggle').hidden=m==='garage'||escapeSelected;
   $('hud').hidden=preview||dialog;
   if(m!=='ride')ghost.hide();
   $('tools').hidden=dialog||m==='garage';$('stop').hidden=preview;$('help').hidden=!preview;
   $('veil').hidden=!dialog;
   $('veil').dataset.screen=m;
+  $('rideOptions').hidden=m==='finish'&&escapeSelected;
   $('veil').querySelector('section').scrollTop=0;
   $('content').scrollTop=0;
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
@@ -238,11 +239,11 @@ function updateMenuLabels(){
   $('length').textContent=num(c.length)+' m';
   $('best').textContent=tr('Rekord ','Best ')+(records[course]?num(records[course])+tr(' b.',' pts'):'—');
   $('medal').textContent=medal(records[course]);
-  updateClub();
+  updateClub();updateRideChoice();
 }
 function start(){
   $('reward').textContent='';
-  run={...boardState(course),chain:0,score:0,gems:0,seconds:0,combo:1,tricks:0,
+  run={...boardState(course),escape:escapeSelected,chain:0,score:0,gems:0,seconds:0,combo:1,tricks:0,
     falls:0,notice:0,maxGems:0,ready:1.55,
     rings:0,maxRings:0,ringFlash:0,flips:0,cork:false,doubleGrab:false,
     flipAngle:0,flipBuffer:0,flipping:false,didFlip:false};
@@ -254,7 +255,8 @@ function start(){
   // Pri rozvetvení je možné dokončiť len jednu z paralelných koľají.
   run.maxRails=new Set(run.rails.map(e=>e.d)).size;
   run.ramps=events.filter(e=>e.type==='ramp');
-  club.last=course;saveClub();ghost.start(course,run);
+  if(run.escape)beginEscape(run);
+  else{club.last=course;saveClub();ghost.start(course,run)}
   run.maxRings=events.filter(e=>e.type==='ring').length;
   run.maxGems=events.filter(e=>e.type==='gem').length;
   $('notice').classList.remove('longTrick');
@@ -270,7 +272,7 @@ function dialog(m,kicker,title,content,label){
 function help(){
   pausedFrom=mode;
   dialog('help',tr('FROSTLINE  /  OVLÁDANIE','FROSTLINE  /  CONTROLS'),tr('Ako hrať','How to play'),
-    (touch.enabled?touchGuide():desktopGuide())+rushGuide(),tr('Rozumiem','Got it'));
+    (escapeSelected?escapeGuide():'')+(touch.enabled?touchGuide():desktopGuide())+rushGuide(),tr('Rozumiem','Got it'));
 }
 function desktopGuide(){
   if(language==='en')return '<div>Carve <b>← → &nbsp; / &nbsp; A D</b></div><div>Speed up or brake <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
@@ -298,7 +300,7 @@ function statRow(label,value){
 function pause(){
   if(mode==='ride')dialog('pause',labelFor(courses[course].name),tr('Pauza','Paused'),
     statRow(tr('Skóre','Score'),num(run.score))+
-    statRow(tr('Do cieľa','Distance left'),Math.ceil(courses[course].length-run.d)+' m')+pauseTasks(run)+
+    (run.escape?escapeStats(run):statRow(tr('Do cieľa','Distance left'),Math.ceil(courses[course].length-run.d)+' m')+pauseTasks(run))+
     (touch.enabled?'':'<p>'+tr('Reštart · drž R 3 sekundy &nbsp; / &nbsp; H · Ovládanie',
       'Restart · hold R for 3 seconds &nbsp; / &nbsp; H · Controls')+'</p>'),tr('Pokračovať','Resume'));
   else if(mode==='pause')setMode('ride');
@@ -392,7 +394,7 @@ function land(){
 // Fyzika beží v krátkych krokoch aj pri pomalšom vykresľovaní.
 function physics(dt){
   const r=run,c=courses[course];
-  if(r.ready>0){r.ready-=dt;if(r.ready<=0)say(tr('ŠTART','GO!'),.62);return}
+  if(r.ready>0){r.ready-=dt;if(r.ready<=0)say(r.escape?tr('UJDI LAVÍNE!','OUTRUN THE AVALANCHE!'):tr('ŠTART','GO!'),.8);return}
   r.seconds+=dt;
   for(const name of ['hit','notice','boost','showJump','flipBuffer','ringFlash','landingCue'])r[name]=Math.max(0,r[name]-dt);
   if(r.hit<1e-8)r.hit=0;
@@ -411,7 +413,10 @@ function physics(dt){
   }
   stepBoard(r,c,input,dt);
   pipeStep(r,dt);
-  avalancheStep(r,dt);
+  if(r.escape){
+    escapeStep(r,dt);
+    if(r.avalanche.result==='caught'){finishEscape(r);return}
+  }else avalancheStep(r,dt);
   hazardStep(r);
   shortcutStep(r);
   let closePass=false;
@@ -467,8 +472,13 @@ function physics(dt){
   // Prejazd bránou sa započíta len raz a až po kontrole celej rady prekážok.
   if(closePass&&!r.hit&&!r.falling)nearMiss(r);
   if(r.rushTime>0)r.rushTime=r.rushTime>dt+1e-8?r.rushTime-dt:0;
-  r.d=Math.min(c.length,r.d);ghost.step(r);
-  if(r.d>=c.length)finish();
+  r.d=Math.min(c.length,r.d);
+  if(r.escape){
+    if(r.avalanche.result==='escaped')finishEscape(r);
+  }else{
+    ghost.step(r);
+    if(r.d>=c.length)finish();
+  }
 }
 // Stále hodnoty (napr. skóre a počty) netreba znovu zapisovať každý snímok.
 function hudText(id,value){
@@ -484,17 +494,20 @@ function hud(){
   const split=$('split');
   if(avalanche){
     if(split.hidden)split.hidden=false;
+    split.classList.toggle('chase',r.escape);
     if(!split.classList.contains('avalanche'))split.classList.add('avalanche');
-    const gap=Math.ceil(clamp(r.avalanche.gap,0,36));
+    const scale=r.escape?84:36;
+    const gap=Math.ceil(clamp(r.avalanche.gap,0,scale));
     if(r.avalanche.shownGap!==gap){
-      split.style.setProperty('--gap',String(gap/36));
-      split.classList.toggle('danger',gap<=11);
+      split.style.setProperty('--gap',String(gap/scale));
+      split.classList.toggle('danger',gap<=(r.escape?18:11));
       r.avalanche.shownGap=gap;
     }
     hudText('split',avalanche);
   }else{
-    if(split.classList.contains('avalanche'))split.classList.remove('avalanche','danger');
-    updateSplit(r);
+    if(split.classList.contains('avalanche'))split.classList.remove('avalanche','danger','chase');
+    if(r.escape)split.hidden=true;
+    else updateSplit(r);
   }
   railDisplay(r);
   rushDisplay(r);
@@ -571,7 +584,7 @@ function paint(dt,preview){
     rider.root.rotateY(rotation);
   }
   if(!preview)applyFlip(rider.root,rideFlip(r));
-  if(!preview&&mode==='ride')ghost.paint(r,club.showGhost);
+  if(!preview&&mode==='ride'&&!r.escape)ghost.paint(r,club.showGhost);
   const clearance=preview||!r.air?0:r.clearance;
   const onRamp=!preview&&(r.ramp||r.rail);
   const bank=pipeBank(course,d,x);
@@ -581,7 +594,7 @@ function paint(dt,preview){
   shadow.scale.set(1.02+clearance*.06,.47+clearance*.07,1);
   shadow.material.opacity=.37/(1+clearance*.55);
   if(preview){
-    const distance=innerWidth/innerHeight<=1.1?6.2:3.57;
+    const distance=innerWidth/innerHeight<=1.1?(mode==='menu'?6.62:6.2):3.57;
     camera.position.set(-.55-(distance-3.57)*.22,1.835+.03*Math.sin(clock*1.5),distance);
     camera.rotation.set(-.128,-.215,0,'YXZ');
     powder(dt,x,d,.44,lean,0);
@@ -633,7 +646,7 @@ function ok(){
   else if(mode==='garage')closeGarage(true);
   else if(mode==='goals')start();
   else if(mode==='pause')pause();
-  else if(mode==='finish'){course=(course+1)%courses.length;start()}
+  else if(mode==='finish'){if(!run.escape)course=(course+1)%courses.length;start()}
   else if(mode==='menu')start();
 }
 function triggerTrick(code){
@@ -669,13 +682,14 @@ function control(code,now=performance.now()){
     if(code==='ArrowLeft'||code==='ArrowRight')cycleGoals(code==='ArrowLeft'?-1:1);
     return;
   }
-  if(code==='KeyT'&&(mode==='menu'||mode==='ride')){toggleGhost();return}
+  if(code==='KeyT'&&!escapeSelected&&(mode==='menu'||mode==='ride')){toggleGhost();return}
   if(mode==='help'){if(['Escape','KeyH'].includes(code))ok();return}
   if(code==='KeyH'&&mode==='ride')pause();
   if(code==='KeyH'&&(mode==='menu'||mode==='pause')){help();return}
   if(mode==='menu'){
     if(code==='KeyG')garage();
-    if(code==='KeyV')showGoals();
+    if(code==='KeyL')chooseRide(!escapeSelected);
+    if(code==='KeyV')escapeSelected?showEscapeInfo():showGoals();
     if(code==='ArrowLeft'||code==='KeyA')menu(course-1);
     if(code==='ArrowRight'||code==='KeyD')menu(course+1);
     if(code==='Space')start();
@@ -692,6 +706,9 @@ function control(code,now=performance.now()){
     triggerTrick(code);
   }
 }
+$('freeRide').onclick=()=>chooseRide(false);
+$('escapeRide').onclick=()=>chooseRide(true);
+$('escapeInfo').onclick=showEscapeInfo;
 $('start').onclick=start;$('prev').onclick=()=>menu(course-1);$('next').onclick=()=>menu(course+1);
 $('language').onclick=()=>{
   if(mode!=='menu'||lost)return;

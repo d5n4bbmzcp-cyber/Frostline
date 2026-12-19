@@ -36,6 +36,15 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 - **Ohnivá kaldera** strieda rýchle zlomy so skalnými bránami. Kryštály ťa prevedú pomedzi čadičové steny až k dvojici záverečných skokov.
 - **Tichý fjord** vedie popri ostrovčekoch a majákoch. Drž sa stopy kryštálov v širokých oblúkoch, pri druhom majáku skús obe móla a pri poslednom preleť kruhom.
 
+## Únik pred lavínou · Avalanche Escape
+
+Pod logom vyber **Únik pred lavínou** alebo stlač **L**. Vyber jednu z deviatich tratí a stlač **Jazdiť**. Na prvý pokus vyskúšaj **Slnečné sedlo**. Tlačidlo **Pravidlá** alebo kláves **V** otvorí návod.
+
+- Na štarte máš náskok 42 m. Prúd snehu sa rozbieha postupne, pri veľkom náskoku zrýchli. Na úzkych tratiach máš viac priestoru na brzdenie.
+- Náskok sleduj pod názvom trate. Pri 18 m sa ukazovateľ zmení na oranžový. Na snehu drž **W** alebo **↑**, na telefóne posuň páčku hore. Využi prelety kruhmi a plný adrenalín.
+- Po páde pokračuješ, kým ťa lavína nedobehne. Keď ťa dobehne, pokus končí. V cieli vyhrávaš, ak máš stále náskok. Stlač **Skúsiť znova** alebo **Enter** na opakovanie tej istej trate.
+- Každá trať si pamätá najdlhšiu vzdialenosť a po úspešnom dojazde najlepší čas. Skóre je v tomto režime informatívne. Výzvy, duch a rekordy vo Freestyle sú oddelené. Po novom otvorení hry je vybraný Freestyle.
+
 ## Prvá jazda
 
 1. Na precvičenie odrazov si šípkami vyber **Snehový chrám** (04). Stlač Enter a drž W. Prvú rampu máš priamo pred sebou.
@@ -59,7 +68,8 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 | X + W alebo X + ↑ | Nose Grab, úchop špičky |
 | X + S alebo X + ↓ | Tail Grab, úchop pätky |
 | T | Zobrazenie alebo skrytie ducha |
-| V v menu | Výzvy pre jednotlivé trate |
+| L v menu | Freestyle alebo Únik pred lavínou |
+| V v menu | Výzvy vo Freestyle alebo pravidlá úniku |
 | G v menu | Garáž |
 | P alebo Esc | Pauza a pokračovanie |
 | H | Ovládanie |
@@ -166,6 +176,7 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 - `game.js` spravuje vstup, kameru, kolízie, body a prekážky.
 - `language.js` spravuje slovenčinu, angličtinu a formátovanie čísel.
 - `adrenaline.js` vyhodnocuje tesné prejazdy, nabíjanie adrenalínu a farebnú stopu.
+- `escape.js` spravuje samostatný režim Únik pred lavínou a jeho rekordy.
 - `hazards.js` riadi padajúce stromy a balvany. `avalanche.js` počíta pohyb lavíny v Polárnej noci.
 - `surfaces.js` spája vzhľad ľadu a prašanu s priľnavosťou dosky.
 - `shortcut.js` a `halfpipe.js` vytvárajú skratku a U-rampu a vyhodnocujú prejazd.

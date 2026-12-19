@@ -402,3 +402,64 @@ body:not([data-mode=menu]) #audioLabel,body:not([data-mode=menu]) #language{disp
   content:'';position:absolute;inset:auto 0 0;height:3px;background:currentColor;
   transform-origin:left;transform:scaleX(var(--gap))
 }
+
+/* Prepínač zostáva pri výbere trate aj po návrate z výsledkov. */
+#rideChoice{
+  display:grid;grid-template-columns:1fr 1.53fr;gap:4px;
+  padding:4px;border:1px solid #b6d6ec70;border-radius:11px;
+  background:#061e38b8;margin-bottom:clamp(12px,2.4vh,24px)
+}
+#rideChoice button{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  width:100%;height:38px;border:0;border-radius:7px;padding:0 6px;
+  font-size:15px;white-space:nowrap;color:#e0efff;background:transparent
+}
+#rideChoice button:hover{background:#ffffff24}
+#rideChoice svg{width:24px;height:21px;stroke-width:2}
+#freeRide svg{stroke:none;color:var(--lime)}
+#escapeRide svg{color:#ffb36b}
+#rideChoice button[aria-pressed=true]{color:var(--navy);background:var(--lime)}
+#rideChoice #escapeRide[aria-pressed=true]{background:#ffad66}
+#rideChoice button[aria-pressed=true] svg{color:inherit}
+#menu.escape #start{background:#ffad66}
+#menu.escape #start:hover{background:#ffc487}
+#menu.escape .caption b{color:#ffbc81}
+#menu h1{margin-bottom:3.3vh}
+@media(max-width:980px){
+  #rideChoice button{font-size:clamp(12px,1.58vw,14px);gap:4px}
+  #rideChoice svg{width:19px}
+}
+@media(max-aspect-ratio:11/10){
+  #menu h1{font-size:min(16vw,8.5vh);margin-bottom:1.55vh}
+  #rideChoice{margin-bottom:1.7vh}
+  #rideChoice button{font-size:clamp(12px,3.54vw,16px)}
+  #menu .row{margin:5px 0 7px}
+}
+@media(max-aspect-ratio:11/10) and (max-height:680px){
+  #menu .row{margin:2px 0 3px}
+  #menu .select{margin-bottom:1.45vh}
+  #menu .more{margin-top:7px}
+  #menu #start{height:46px}
+  #rideChoice{margin-bottom:8px;padding:3px}
+  #rideChoice button{height:34px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:550px){
+  #rideChoice{margin-bottom:2vh;padding:3px}
+  #rideChoice button{height:32px}
+  #menu h1{margin-bottom:2vh}
+}
+@media(max-width:650px) and (min-aspect-ratio:11/10){
+  #rideChoice button{padding:0 3px;font-size:12px}
+  #rideChoice svg{width:16px}
+}
+
+#split.chase{
+  background:#082445ec;border:1px solid #65edff85;padding:6px 13px 10px;
+  font-size:clamp(13px,1.2vw,17px);letter-spacing:.5px
+}
+#split.chase.danger{background:#421c15ee;border-color:#ff9968;color:#ffe0a6}
+#split.chase::after{height:5px;background:repeating-linear-gradient(110deg,currentColor 0 7px,transparent 7px 9px)}
+@media(max-height:550px),(max-width:480px){
+  .touch #split.chase{font-size:11px;padding:4px 8px 7px}
+  #split.chase::after{height:3px}
+}

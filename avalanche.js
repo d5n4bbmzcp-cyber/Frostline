@@ -41,6 +41,7 @@ function avalancheStep(r,dt){
 function avalancheDisplay(r){
   const a=r.avalanche;
   if(!a)return '';
+  if(r.escape)return a.result?'':tr('LAVÍNA · ','AVALANCHE · ')+Math.ceil(a.gap)+' m';
   if(a.result==='caught'&&a.pressure>0)return tr('LAVÍNA · PÁD','AVALANCHE · CAUGHT');
   if(a.result)return '';
   if(r.d<avalancheStart)return tr('LAVÍNA · ZRÝCHLI','AVALANCHE · SPEED UP');

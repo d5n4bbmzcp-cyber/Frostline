@@ -15,6 +15,10 @@
   <div id="shade"></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="peaks" viewBox="0 0 52 34"><path fill="currentColor" d="M0 32 21 1l8 13-5 7-3-6L10 32zm16 0L35 4l17 28H40l-6-13-8 13z"/></symbol>
+    <symbol id="slideSnow" viewBox="0 0 32 24">
+      <path d="m2 19 10-15 5 7m-11 2 5-1 2 2 3-4m-13 9h12m4 0h8a3.5 3.5 0 1 0-3.5-5 4 4 0 1 0-7.5 3"/>
+      <circle cx="21" cy="5" r="1.6"/><path d="m27 6 2 2"/>
+    </symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
     <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
     <symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -35,7 +39,7 @@
     <symbol id="glove" viewBox="0 0 28 28"><path d="M9 21c-3-3-6-6-6-8 0-2 2-3 4-1l2 2V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v5c0 3-2 5-3 7ZM9 24h13"/></symbol>
   </svg>
   <header>
-    <div id="brand"><svg><use href="#peaks"/></svg><span>SNOWBOARD &nbsp; / &nbsp; FREESTYLE</span></div>
+    <div id="brand"><svg><use href="#peaks"/></svg><span id="brandText">SNOWBOARD &nbsp; / &nbsp; FREESTYLE</span></div>
     <div id="tools">
       <button id="language" aria-label="Prepnúť do angličtiny" title="English" data-en-label="Switch to Slovak" data-en-title="Switch to Slovak" data-en="SK">EN</button>
       <button id="ghostToggle" title="Súper podľa tvojej najrýchlejšej jazdy (T)" aria-label="Duch najrýchlejšej jazdy" data-en-label="Fastest run ghost"><svg><use href="#ghostIcon"/></svg></button>
@@ -46,6 +50,10 @@
   </header>
   <main id="menu">
     <h1>FROST<span>LINE</span></h1>
+    <div id="rideChoice" role="group" aria-label="Režim jazdy" data-en-label="Game mode">
+      <button id="freeRide" aria-pressed="true"><svg aria-hidden="true"><use href="#peaks"/></svg>Freestyle</button>
+      <button id="escapeRide" aria-pressed="false" data-en="Avalanche Escape" title="Únik pred lavínou (L)" data-en-title="Avalanche Escape (L)"><svg aria-hidden="true"><use href="#slideSnow"/></svg>Únik pred lavínou</button>
+    </div>
     <div class="select">
       <div class="caption"><b id="routeNo"></b><span id="level"></span></div>
       <div class="row">
@@ -60,6 +68,7 @@
     <button class="primary" id="start" data-en="RIDE ">JAZDIŤ <svg><use href="#go"/></svg></button>
     <div class="more">
       <button id="openGarage" data-en="Garage "><svg><use href="#jacket"/></svg>Garáž <kbd>G</kbd></button>
+      <button id="escapeInfo" data-en="Rules " hidden><svg><use href="#flag"/></svg>Pravidlá <kbd>V</kbd></button>
       <button id="openGoals" data-en="Challenges " title="Výzvy (V)" data-en-title="Challenges (V)"><svg><use href="#flag"/></svg>Výzvy <span id="goalTotal"></span></button>
     </div>
     <div id="fastest"></div>
@@ -164,6 +173,7 @@
   <script src="avalanche.js"></script>
   <script src="hazards.js"></script>
   <script src="shortcut.js"></script>
+  <script src="escape.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
