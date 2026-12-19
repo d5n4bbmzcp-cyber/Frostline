@@ -143,8 +143,27 @@ function finishGate(group,c){
   const plane=new T.Mesh(new T.PlaneGeometry(7,1.82),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));
   plane.position.set(0,6.57,.32);gate.add(plane);
 }
-const gemOuter=keepGeometry(new T.OctahedronGeometry(.56));
-const gemInner=keepGeometry(new T.OctahedronGeometry(.42));
+// Obe farebné vrstvy kryštálu sa pohybujú spolu. Ich vrcholy stačí
+// zostaviť raz a kresliť jediným volaním aj pri viacerých úsekoch.
+function crystalGeometry(){
+  const vertices=[],colors=[];
+  function layer(geometry,color){
+    const p=geometry.attributes.position;
+    const c=new T.Color(color);
+    for(let i=0;i<p.count;i++){
+      vertices.push(p.getX(i),p.getY(i),p.getZ(i));
+      colors.push(c.r,c.g,c.b);
+    }
+  }
+  layer(new T.OctahedronGeometry(.56).scale(.76,1.21,.76),0xffae05);
+  layer(new T.OctahedronGeometry(.42).scale(.89,1.31,.89).rotateY(.785).translate(0,.07,0),0xffec54);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return keepGeometry(geometry);
+}
+const gemShape=crystalGeometry(),gemPaint=new T.MeshBasicMaterial({vertexColors:true});
+palette.set('crystal',gemPaint);
 function addSection(s){
   const group=node(world), b=new Batch(), c=courses[course];
   createSection(group,course,s);
@@ -158,9 +177,10 @@ function addSection(s){
     else if(e.type==='rail')buildRail(b,e);
     else if(e.type==='ring'){buildRing(group,e);rings.push(e)}
     else if(e.type==='gem'){
-      e.obj=node(group,x,1.12,z);
-      shape(e.obj,gemOuter,0xffae05,0,0,0,.76,1.21,.76,true);
-      shape(e.obj,gemInner,0xffec54,0,.07,0,.89,1.31,.89,true).rotation.y=.785;
+      e.obj=new T.Mesh(gemShape,gemPaint);
+      e.baseY=hill(course,e.d)+1.12;
+      e.obj.position.set(x,e.baseY,z);
+      group.add(e.obj);
       b.oval(x,.026,z,.34,.22,c.shade);
       gems.push(e);
     }else{
@@ -196,9 +216,10 @@ function stream(d){
       obj.visible=passed<.45||!run||Math.abs(e.x-run.camX)>1.65;
     }
     for(const e of gems){
-      e.obj.rotation.y=clock*2.7+e.d;
-      e.obj.position.y=hill(course,e.d)+1.12+.135*Math.sin(clock*3+e.d);
       e.obj.visible=!e.done;
+      if(e.done)continue;
+      e.obj.rotation.y=clock*2.7+e.d;
+      e.obj.position.y=e.baseY+.135*Math.sin(clock*3+e.d);
     }
   }
 }
@@ -272,7 +293,8 @@ function help(){
     '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
     '<div>Skok alebo odraz na hrane rampy <b>Medzerník</b></div><div>Otočka vo vzduchu <b>Q alebo E</b></div>'+
     '<div>Salto pri dostatočne dlhom skoku <b>F</b></div><div>Osobný súper <b>T</b></div>'+
-    '<div>Chytenie dosky <b>Drž X</b></div><div>Pauza <b>P</b></div><div>Začať odznova <b>Drž R 3 sekundy</b></div>'+
+    '<div>Chytenie dosky <b>Drž X</b></div><div>Špička / pätka vo vzduchu <b>X + ↑ / ↓</b></div><div>Pauza <b>P</b></div><div>Začať odznova <b>Drž R 3 sekundy</b></div>'+
+    '<p>Vo vzduchu podrž X s W alebo ↑ pre Nose Grab, s S alebo ↓ pre Tail Grab. Po vyplnení ukazovateľa pusti smer. Body získaš po dopade na dosku.</p>'+
     '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
     '<p>Salto aj otočku začni pri odraze. Pri dopade smeruj doskou pozdĺž jazdy. Odchýlka nad 35° alebo nedotočený trik ukončí sériu.</p>'+
     '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>',
@@ -301,7 +323,9 @@ function finish(){
     '<div>Časový bonus <b>+'+num(bonus)+'</b></div><div>Kryštály <b>'+r.gems+' / '+r.maxGems+'</b></div>'+
     '<div>Kruhy <b>'+r.rings+' / '+r.maxRings+'</b></div>'+
     '<div>Zábradlia <b>'+r.railsDone+' / '+r.maxRails+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
-    '<div>Triky <b>'+r.tricks+'</b></div><div>Čisté dopady <b>'+r.cleanLandings+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
+    '<div>Triky <b>'+r.tricks+'</b></div>'+
+    (r.noseGrabs||r.tailGrabs?'<div>Nose Grab / Tail Grab <b>'+r.noseGrabs+' / '+r.tailGrabs+'</b></div>':'')+
+    '<div>Čisté dopady <b>'+r.cleanLandings+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
     completed+(!canSave||!ghost.persisted()?'<p>Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.</p>':''),'Ďalšia trať');
   [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
 }
@@ -324,8 +348,8 @@ function crash(reason=''){
   r.brace=0;r.spinTap=0;r.flipTap=false;
   // Po zásahu vo vzduchu doska ďalej klesá až na sneh.
   r.falling=r.air;r.showJump=0;r.flipping=false;r.didFlip=false;r.flipAngle=0;r.flipBuffer=0;
-  r.vy=Math.min(r.vy,0);r.grab=0;r.spin=0;r.spinDir=0;r.turns=0;
-  r.pop=0;r.latePop=0;r.buffer=0;r.grabbed=false;
+  r.vy=Math.min(r.vy,0);resetGrab(r);r.spin=0;r.spinDir=0;r.turns=0;
+  r.pop=0;r.latePop=0;r.buffer=0;
   r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
   r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
   r.spring=0;r.compress=0;r.ringFlash=0;
@@ -336,7 +360,6 @@ function land(){
   if(r.airtime>.35&&r.peak>=1){
     r.cleanLandings++;r.landingCue=.85;
   }
-  r.grab=0;
   const tricks=[];
   if(r.didFlip){
     tricks.push('SALTO');r.flips++;
@@ -344,14 +367,18 @@ function land(){
   }
   if(r.turns>=2&&r.grabbed)r.doubleGrab=true;
   if(r.turns)tricks.push(r.turns*360+'°');
-  if(r.grabbed)tricks.push('GRAB');
+  if(r.grabbed){
+    tricks.push(grabName(r.grabSide));
+    if(r.grabSide>0)r.noseGrabs++;
+    if(r.grabSide<0)r.tailGrabs++;
+  }
   if(tricks.length){
-    const points=earn(300*r.turns+(r.grabbed?175:0)+(r.didFlip?500:0));
+    const points=earn(300*r.turns+(r.grabSide?300:r.grabbed?175:0)+(r.didFlip?500:0));
     r.tricks+=r.turns+Number(r.grabbed)+Number(r.didFlip);
     r.boost=Math.max(r.boost,1.7);
     say(tricks.join(' + ')+'   +'+num(points),1.18);tone(622,.19);tone(932,.26,.086);
   }else tone(133,.15,0,'triangle');
-  r.spin=0;r.spinDir=0;
+  resetGrab(r);r.spin=0;r.spinDir=0;
 }
 
 // Fyzika beží v krátkych krokoch aj pri pomalšom vykresľovaní.
@@ -451,6 +478,16 @@ function hud(){
   }
   $('flight').hidden=!(r.showJump>0||(r.air&&!r.falling));
   if(!$('flight').hidden){
+    const tag=$('grabTag');
+    tag.hidden=!r.air||!r.grabAim;
+    if(!tag.hidden){
+      hudText('grabName',grabName(r.grabAim));
+      tag.classList.toggle('tail',r.grabAim<0);
+      tag.classList.toggle('locked',!!r.grabSide);
+      const bar=$('grabFill');
+      if(!r.grabSide)bar.style.transform='scaleX('+(r.grabTime/GRAB_HOLD)+')';
+      else if(bar.style.transform)bar.style.transform='';
+    }
     hudText('jumpLabel',r.air?'SKOK':'MAX.');
     hudText('height',(r.air?r.clearance:r.peak).toFixed(1).replace('.',','));
     $('airtime').textContent=r.airtime.toFixed(2).replace('.',',');
@@ -462,7 +499,7 @@ function hud(){
   const nearRail=r.rails.find(e=>e.d-RAIL.lead>r.d&&e.d-r.d<36);
   hudText('tip',r.hit?'Po páde pokračuješ automaticky':
     r.rail?'V zelenej časti stlač medzerník':
-    r.air?'Q / E   Otočka   ·   F   Salto   ·   X   Grab':
+    r.air?'Q / E  Otočka  ·  F  Salto  ·  X + ↑ ↓  Grab':
     nearRail?'Zábradlie   ·   Nájdi oranžové šípky':
     nearRamp?'Koniec rampy   ·   Medzerník + F':
     r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':'');

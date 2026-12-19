@@ -155,3 +155,13 @@ body:not([data-mode=ride]) #restartHold{top:12px;bottom:auto}
   .touch .select{margin-bottom:2.5vh}
   .touch #tools button{width:38px;height:38px}
 }
+.touch #grabTag{left:50%;transform:translateX(-50%);font-size:11px;padding:4px 7px 6px}
+@media(max-aspect-ratio:11/10){
+  .touch #grabTag{left:calc(100% + 5px);bottom:auto;top:50%;transform:translateY(-50%)}
+}
+/* Na úzkom displeji sa vedľa údajov o skoku musí zmestiť aj medzičas ducha. */
+@media(max-width:374px) and (max-aspect-ratio:11/10){
+  .touch #grabTag{padding-inline:5px;font-size:10px}
+  .touch #grabTag svg{display:none}
+  .touch #split{padding-inline:6px;font-size:11px}
+}

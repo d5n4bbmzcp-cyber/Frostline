@@ -41,7 +41,8 @@ function boardState(id){
     ramp:null,pop:0,latePop:0,buffer:0,clearance:0,
     rail:null,balance:0,railQueued:false,railsDone:0,railMeters:0,
     compress:0,spring:0,hit:0,boost:0,burst:0,falling:false,airtime:0,peak:0,showJump:0,
-    grab:0,grabbed:false,spin:0,spinTime:0,spinDir:0,turns:0,
+    grab:0,grabbed:false,grabReach:0,grabSide:0,grabTime:0,grabAim:0,
+    noseGrabs:0,tailGrabs:0,spin:0,spinTime:0,spinDir:0,turns:0,
     camX:0,camY:hill(id,0),heading:0,camLift:0,brace:0,
     cleanLandings:0,landingCue:0,crashReason:'',spinTap:0,flipTap:false
   };
@@ -101,7 +102,7 @@ function launch(r,vertical,fromRamp){
   r.landingCue=0;r.brace=0;r.spinTap=0;r.flipTap=false;
   r.didFlip=false;r.flipping=false;r.flipAngle=0;
   r.air=true;r.falling=false;r.vy=vertical;r.buffer=0;r.burst=54;
-  r.grabbed=false;r.turns=0;r.spin=0;r.spinDir=0;r.spinTime=0;
+  resetGrab(r);r.turns=0;r.spin=0;r.spinDir=0;r.spinTime=0;
   r.ramp=null;
   r.latePop=(fromRamp&&!r.pop) ? .1 : 0;
   if(fromRamp){
@@ -173,10 +174,13 @@ function tricks(r,input,dt){
     r.spin=r.spinDir*TAU*(.5-.5*Math.cos(Math.PI*r.spinTime));
     if(r.spinTime===1){r.turns++;r.spinDir=0;r.spin=0}
   }
-  r.grab=ease(r.grab,input.grab&&left>.16?1:0,15,dt);
-  if(r.grab>.76)r.grabbed=true;
+  grabStep(r,input,left,dt);
+  // Pred kontaktom vyrovnaj dosku podľa miesta dopadu. Čím bližšie
+  // je sneh, tým viac sleduj jeho sklon namiesto smeru letu.
   const alpha=Math.atan2(r.vy,r.vd);
-  r.pitch=ease(r.pitch,mix(Math.atan(r.grade),alpha,clamp((left-.06)*4,0,1)),left<.2?18:10,dt);
+  const approach=clamp((left-.06)*4,0,1);
+  const target=approach===1?alpha:mix(Math.atan(slope(course,r.d+left*r.vd)),alpha,approach);
+  r.pitch=ease(r.pitch,target,10+19*(1-approach),dt);
   const prepare=r.vy<r.vd*r.grade ? .5*clamp((.26-left)/.2,0,1) : 0;
   r.brace=ease(r.brace,prepare,20,dt);
 }

@@ -309,20 +309,36 @@ function makeRider(parent) {
     const bend=clamp(grab+duck*.71+.31*brake+crash*.82,0,1);
     const bank=menu?0:state.bank;
     const slide=menu||air?0:clamp((state.boardYaw-.91)*3.6,0,1)*(1-brake);
+    // Špička je na kladnej osi X. Pri nízkom odraze sa doska nakloní
+    // len natoľko, aby druhý koniec zostal nad snehom.
+    const request=state?.grabReach??0;
+    const reach=request*Math.min(1,air*1.6)*(1-crash);
+    const tuck=Math.abs(reach),side=Math.sign(reach);
+    const middle=Math.max(0,grab-Math.abs(request));
     spin.rotation.order='YZX';
     // Pozdĺžna os dosky je lokálna os X. Pri položení na hranu
     // sa jej stred zdvíha, takže hrana zostáva v kontakte so snehom.
-    spin.rotation.y=menu?.58-lean*.59:Math.PI/2-state.boardYaw+angle;
-    spin.rotation.z=(air*.18+grab*.42)*(1-crash);
-    spin.rotation.x=mix(bank-air*.23+grab*.24,1.56,crash);
+    // Vytočenie dosky odkryje držaný koniec. Pred dosadnutím sa
+    // vracia do smeru jazdy a nepridáva otočku do skóre.
+    spin.rotation.y=menu?.58-lean*.59:Math.PI/2-state.boardYaw+angle-.65*reach;
+    spin.rotation.z=(air*.18*(1-tuck)+middle*.42+.67*reach)*(1-crash);
+    spin.rotation.x=mix(bank-air*.23+grab*.24,1.56,crash)-.33*tuck;
     const lift=.207*Math.abs(Math.sin(bank))-.031*Math.cos(bank);
-    spin.position.y=mix(grab*.12+(menu?0:lift),.22,crash);
+    spin.position.y=mix(grab*.12+(menu?0:lift),.22,crash)+.065*tuck;
     body.rotation.y=menu?-.85:-.76+state.boardYaw*.25;
     body.rotation.z=-lean*(menu?.43:.19+.18*slide)-.11*air+.04*Math.sin(t*2);
     body.rotation.x=-.18-bend*.42-.28*landing-.14*air-bank*.58;
     body.position.y=.69+bounce-.125*bend-.136*landing-.045*air;
     body.position.x=.064*lean;
     body.position.z=-.064*bank+.05*landing;
+    if(tuck){
+      body.rotation.x=mix(body.rotation.x,-.68,tuck);
+      body.rotation.y=mix(body.rotation.y,-.2*side,tuck);
+      body.rotation.z=mix(body.rotation.z,-.33*side,tuck);
+      body.position.x=mix(body.position.x,.14*side,tuck);
+      body.position.y=mix(body.position.y,.5,tuck);
+      body.position.z=mix(body.position.z,.04,tuck);
+    }
     for(let j=0;j<2;j++){
       const s=j===0?-1:1;
       const {ankle,knee,shin,thigh}=legs[j];
@@ -332,13 +348,26 @@ function makeRider(parent) {
       const flex=clamp(landing+bend+.19*air,0,1);
       knee.position.set(s*(.408+.052*flex)+.044*lean,
         .514-.076*flex,-.137-.067*flex-.044*bank);
+      const holding=s===side;
+      if(tuck){
+        // Predklon nad viazanie pritiahne jedno koleno, druhé sa vystrie.
+        const k=knee.position;
+        k.x=mix(k.x,s*(holding?.48:.245),tuck);
+        k.y=mix(k.y,holding?.513:.535,tuck);
+        k.z=mix(k.z,holding?-.255:-.235,tuck);
+      }
       link(shin,ankle,knee.position);
       link(thigh,knee.position,hip);
-      arms[j].rotation.z=-.1*s+lean*.35+.09*Math.sin(t*3+j)+air*s*.44-(j?1.57:0)*grab-.35*s*(landing+duck)+slide*s*.64+.37*s*crash;
-      arms[j].rotation.y=s*.15+.31*lean;
+      const z=-.1*s+lean*.35+.09*Math.sin(t*3+j)+air*s*.44-.35*s*(landing+duck)+slide*s*.64+.37*s*crash;
+      // Na konci pohybu je dlaň priamo nad ohybom dosky (±0,965 m).
+      // Voľná ruka vyvažuje náklon na opačnú stranu.
+      arms[j].rotation.set(holding?.045*tuck:0,
+        mix(s*.15+.31*lean,side*(holding?.275:.55),tuck),
+        mix(z,side*(holding?-.278:-.45),tuck)-(j?1.57:0)*middle);
     }
     head.rotation.y=(menu?-1.49:-.82+state.boardYaw*.55)+.12*lean+.09*Math.sin(t*2);
     head.rotation.x=.12+bend*.28+.18*landing;
+    head.rotation.y=mix(head.rotation.y,-.93+.26*side,tuck);
     scarf.rotation.y=.84+.26*Math.sin(t*3);
     for(let i=0;i<tails.length;i++) tails[i].rotation.x=.131*Math.sin(t*10-i*1.04)-.02;
   }};

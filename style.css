@@ -292,3 +292,21 @@ body[data-mode=garage] #shade{background:linear-gradient(90deg,#05172ee0,#082440
  #railLabel{font-size:11px}
  .railBalance{margin:8px 0 9px}
 }
+
+/* Odraz a úchop zdieľajú panel letu. Zvýraznený je držaný koniec dosky. */
+#grabTag{
+  position:absolute;bottom:calc(100% + 5px);left:-5px;
+  display:flex;align-items:center;gap:7px;white-space:nowrap;
+  padding:6px 12px 8px;border-radius:6px;background:#0a203ef2;
+  overflow:hidden;color:white;font-size:14px;letter-spacing:.5px;
+}
+#grabTag svg{width:37px;height:17px}
+#grabTag circle{fill:var(--lime);stroke:none}
+#grabTag.tail svg{transform:scaleX(-1)}
+#grabFill{position:absolute;inset:auto 0 0;height:3px;background:var(--lime);transform-origin:left}
+#grabTag.locked{background:var(--lime);color:var(--navy)}
+#grabTag.locked circle{fill:var(--navy)}
+@media(max-width:980px),(pointer:coarse){
+  #grabTag{padding:4px 8px 6px;font-size:12px;gap:5px}
+  #grabTag svg{width:26px;height:13px}
+}

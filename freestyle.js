@@ -48,6 +48,44 @@ function hitRing(e,r){
   tone(740,.19);tone(989,.28,.065);tone(1480,.29,.12);
 }
 
+// Smer sa volí vo vzduchu. Jeden skok môže získať jeden bonus za úchop.
+const GRAB_HOLD=.2;
+function resetGrab(r){
+  r.grab=r.grabReach=r.grabAim=r.grabSide=r.grabTime=0;
+  r.grabbed=false;
+}
+function grabName(side){
+  return side>0?'NOSE GRAB':side<0?'TAIL GRAB':'GRAB';
+}
+function grabStep(r,input,left,dt){
+  if(!input.grab&&!r.grab&&!r.grabReach)return;
+  const active=input.grab&&left>.16;
+  const axis=input.tuck-input.brake;
+  const aim=active?(r.grabSide||(Math.abs(axis)>.55?Math.sign(axis):0)):0;
+  if(r.grabAim!==aim){
+    r.grabAim=aim;
+    r.grabTime=0;
+  }
+  // Pri poslednej štvrtine sekundy sa rozsah pohybu plynulo zmenší
+  // až na nulu. Na uvoľnenie dosky tak netreba čakať na dotyk so zemou.
+  if(left>.16){
+    r.grab=ease(r.grab,active?1:0,15,dt);
+    r.grabReach=ease(r.grabReach,aim,15,dt);
+  }
+  if(left<.23){
+    const t=left/.23,limit=t*t*(3-2*t);
+    r.grab=Math.min(r.grab,limit);
+    r.grabReach=clamp(r.grabReach,-limit,limit);
+  }
+  if(r.grab>.76)r.grabbed=true;
+  if(!aim||r.grabSide)return;
+  r.grabTime+=dt;
+  if(r.grabTime+1e-8>=GRAB_HOLD){
+    r.grabSide=aim;
+    tone(aim>0?784:587,.12);
+  }
+}
+
 // Salto sa točí okolo pásu jazdca. Je nezávislé od rotácie okolo zvislej osi.
 const flipPivot=new T.Vector3();
 function applyFlip(root,angle){

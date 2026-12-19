@@ -22,7 +22,7 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 
 - **Ľavá páčka** ovláda smer aj rovnováhu. Potiahni ju hore na zrýchlenie alebo dole na brzdenie. Šikmý pohyb spojí oblúk so zmenou rýchlosti. Pustením ju vrátiš do stredu.
 - **Pravým palcom** ťukni na SKOK tesne pred koncom rampy a plynulo presuň prst na SALTO. Podržaním ľavého alebo pravého tlačidla 360° určíš smer otáčania.
-- **GRAB** chytí dosku. Podrž ho a bez zdvihnutia prsta prejdi na 360°. Úchop zostane aktívny až do pustenia prsta.
+- **GRAB** chytí dosku. Podrž ho a bez zdvihnutia prsta prejdi na 360°. Vo vzduchu môžeš súčasne dať páčku hore pre špičku alebo dole pre pätku. Po potvrdení triku ju vráť do stredu, aby si po pristátí nezačal brzdiť.
 - **Dopad** sa vyhodnotí automaticky. SALTO alebo 360° začni už pri odraze. Nové ťuknutie tesne nad zemou môže skončiť pádom.
 - **Pauza** v pravom hornom rohu ponúka opakovanie jazdy a návod. Po prepnutí do inej aplikácie sa jazda pozastaví.
 
@@ -53,6 +53,8 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 | F pri odraze | Salto. Pri neskorom stlačení ho nemusíš stihnúť dokončiť. |
 | Q alebo E | Otočka vo vzduchu |
 | X | Chytenie dosky vo vzduchu |
+| X + W alebo X + ↑ | Nose Grab, úchop špičky |
+| X + S alebo X + ↓ | Tail Grab, úchop pätky |
 | T | Zobrazenie alebo skrytie ducha |
 | V v menu | Výzvy pre jednotlivé trate |
 | G v menu | Garáž |
@@ -66,6 +68,12 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 Pri držaní **R** sleduj ukazovateľ priebehu. Ak kláves pustíš skôr, prepneš okno, skryješ kartu alebo zmeníš herný režim, odpočet sa zruší. Krátke stlačenia sa nesčítavajú. Ďalší reštart vyžaduje nové stlačenie. Na telefóne stačí v pauze ťuknúť na **Odznova**.
 
 Zvuk je pri otvorení vypnutý. Zapneš ho aj ikonou reproduktora.
+
+## Nose Grab a Tail Grab
+
+Skús prvú rampu na trati **Nad oblakmi**. Po odraze drž **X** a stlač **W** pre špičku alebo **S** pre pätku. Na telefóne drž **GRAB** a vychýľ páčku hore alebo dole. Pri údajoch o lete uvidíš zvýraznený koniec dosky. Po 0,2 sekundy súvislého držania ukazovateľ zozelenie. Smer už môžeš pustiť.
+
+Za úchop špičky alebo pätky získaš po úspešnom dopade **300 bodov** pred násobičom. V jednom skoku sa počíta iba jeden úchop. Môžeš ho spojiť s otočkou aj saltom. Pred pristátím jazdec dosku pustí a vyrovná podľa svahu. V cieli uvidíš počty dokončených úchopov a duch si ich zapamätá pri novej najrýchlejšej jazde.
 
 ## Čistý dopad
 
@@ -104,7 +112,7 @@ Od druhej jazdy na rovnakej trati môžeš pretekať s modrým duchom. Kopíruje
 
 ## Bodovanie
 
-Za kryštál získaš 100 bodov, za prelet kruhom 450, za každú dokončenú otočku o 360° ďalších 300, za salto 500 a za chytenie dosky 175. Po každej štvorici úspechov stúpne násobič až na 5×. Pád alebo prejazd ďaleko od kryštálu sériu ukončí. Pri dopade po triku dostaneš krátke zrýchlenie. V cieli sa pripočíta bonus podľa času.
+Za kryštál získaš 100 bodov, za prelet kruhom 450, za každú dokončenú otočku o 360° ďalších 300, za salto 500, za bežný úchop 175 a za Nose Grab alebo Tail Grab 300. Po každej štvorici úspechov stúpne násobič až na 5×. Pád alebo prejazd ďaleko od kryštálu sériu ukončí. Pri dopade po triku dostaneš krátke zrýchlenie. V cieli sa pripočíta bonus podľa času.
 
 | Trať | Dĺžka | Bronz | Striebro | Zlato |
 | --- | ---: | ---: | ---: | ---: |
@@ -127,7 +135,7 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 - `mountain.js` obsahuje parametre tratí, panorámy, lesy a pohyblivú lanovku.
 - `trails.js` určuje profil a rozloženie nových tratí. `horizons.js` kreslí ich panorámy a `scenery.js` vytvára priestorové kulisy.
 - `rider.js` vytvára postavu, snowboard, stopy v snehu a snehový prach.
-- `freestyle.js` riadi saltá, kruhy a bonus za prelet.
+- `freestyle.js` riadi saltá, úchopy, kruhy a bonus za prelet.
 - `rails.js` riadi rozmiestnenie zábradlí, rovnováhu a odrazy. `rail-art.js` kreslí ich konštrukciu a iskry.
 - `ghost.js` zaznamenáva a prehráva najrýchlejšiu jazdu na každej trati.
 - `club.js` spravuje garáž, výzvy a uložený postup.
