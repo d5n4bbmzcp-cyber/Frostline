@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /boards/{board}/entries/{uid} {
+      function player() {
+        return request.auth != null
+          && request.auth.token.firebase.sign_in_provider == 'password'
+          && board.matches('(free|escape)-[0-8]');
+      }
+
+      function owner() {
+        return player() && request.auth.uid == uid;
+      }
+
+      function freestyle() {
+        return board.matches('free-[0-8]');
+      }
+
+      function validResult() {
+        let data = request.resource.data;
+        // Dĺžky v metroch podľa poradia tratí. Čas úniku je v milisekundách.
+        let lengths = [1050, 1450, 1850, 1680, 1260, 1440, 1620, 1800, 1560];
+        return owner() && request.auth.token.email_verified == true
+          && data.keys().hasOnly(['value']) && data.value is int
+          && (freestyle()
+            ? data.value > 0 && data.value <= 3000000
+            : data.value >= 15 * lengths[int(board.split('-')[1])] && data.value <= 180000);
+      }
+
+      allow list: if player() && request.query.limit > 0 && request.query.limit <= 10
+        && request.query.get('offset', 0) == 0;
+      allow get, delete: if owner();
+      allow create: if validResult();
+      allow update: if validResult() && (freestyle()
+        ? request.resource.data.value > resource.data.value
+        : request.resource.data.value < resource.data.value);
+    }
+  }
+}

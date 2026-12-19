@@ -1,0 +1,235 @@
+'use strict';
+
+// Firebase načítame až po otvorení rebríčka. Samotná jazda funguje aj bez siete.
+(()=>{
+  const panel=$('onlinePanel'),form=$('onlineForm'),account=$('onlineAccount');
+  const email=$('onlineEmail'),password=$('onlinePassword'),submit=$('onlineSubmit');
+  const list=$('onlineList'),status=$('onlineStatus'),own=$('onlineOwn');
+  let session,context,pending,canSubmit=false;
+
+  async function connect(){
+    const base='https://www.gstatic.com/firebasejs/12.19.0/';
+    const [{initializeApp},A,F]=await Promise.all([
+      import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore-lite.js')
+    ]);
+    // FIREBASE-START
+    // Verejná konfigurácia webovej aplikácie. Prístup k údajom riadi firestore.rules.
+    const app=initializeApp({
+      apiKey:'AIzaSyAGPd5FE3RIa9VXSQ1lujzL9kzbp00zdsY',
+      authDomain:'frostline-339d8.firebaseapp.com',
+      projectId:'frostline-339d8',appId:'1:645076266091:web:5d8f24225fc20bd9b1552e'
+    });
+    // Úložisko na github.io zdieľajú aj iné stránky toho istého vlastníka.
+    // Prihlásenie patrí len otvorenej hre a neprežije obnovenie stránky.
+    const auth=A.initializeAuth(app,{persistence:A.inMemoryPersistence}),db=F.getFirestore(app);
+    // FIREBASE-END
+    await auth.authStateReady();
+    return {A,F,auth,db};
+  }
+
+  // Tá istá prezývka na každom zariadení, bez voľného textu a e-mailu v rebríčku.
+  function alias(uid){
+    let n=0;
+    for(const c of uid)n=(Math.imul(n,31)+c.charCodeAt(0))>>>0;
+    const prefix=['Arctic','Polar','Silver','Snow','Ice','Solar','Moon','Alpine'];
+    const animal=['Fox','Lynx','Wolf','Puma','Owl','Hawk','Panda','Otter'];
+    return prefix[n%8]+animal[(n>>>3)%8]+' #'+String((n>>>6)%10000).padStart(4,'0');
+  }
+  function display(board,value){
+    if(!board.escape)return num(value)+tr(' b.',' pts');
+    const sec=Math.floor(value/1000);
+    return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+tr(',','.')+String(value%1000).padStart(3,'0');
+  }
+  function better(board,best){
+    return best===undefined||(board.escape?board.value<best:board.value>best);
+  }
+  function failure(error){
+    switch(error.code){
+      case 'auth/invalid-email':return tr('Skontroluj e-mail.','Check your email address.');
+      case 'auth/weak-password':case 'auth/password-does-not-meet-requirements':
+        return tr('Skús dlhšie heslo.','Try a longer password.');
+      case 'auth/email-already-in-use':
+        return tr('Skús sa prihlásiť alebo obnov heslo.','Try signing in or resetting your password.');
+      case 'auth/invalid-credential':case 'auth/user-not-found':case 'auth/wrong-password':
+        return tr('Skontroluj e-mail a heslo.','Check your email and password.');
+      case 'auth/too-many-requests':case 'resource-exhausted':
+        return tr('Priveľa pokusov. Skús to o chvíľu.','Too many requests. Try again later.');
+      case 'permission-denied':case 'unauthenticated':
+        return tr('Skontroluj overenie e-mailu alebo sa znova prihlás.','Check email verification or sign in again.');
+      default:return tr('Spojenie sa nepodarilo. Skontroluj internet a skús to znova.',
+        'Connection failed. Check your internet connection and try again.');
+    }
+  }
+  function message(text){
+    status.textContent=text;
+    panel.scrollTop=0;
+  }
+  function showForm(create){
+    form.dataset.create=String(create);
+    password.autocomplete=create?'new-password':'current-password';
+    password.minLength=create?8:1;
+    password.value='';
+  }
+  function showAccount(user){
+    form.hidden=!!user;
+    account.hidden=!user;
+    $('onlineAlias').textContent=user?alias(user.uid):'';
+    $('onlineVerify').hidden=!user||user.emailVerified;
+    if(user)form.reset();
+  }
+  function controls(busy){
+    for(const node of panel.querySelectorAll('input,button:not(#onlineClose)'))node.disabled=busy;
+    submit.disabled=busy||!canSubmit;
+  }
+  function clearBoard(){
+    list.replaceChildren();
+    $('onlineEmpty').hidden=submit.hidden=true;
+    canSubmit=false;
+    own.textContent='—';
+  }
+  async function readBoard(board,{F,db,auth}){
+    const user=auth.currentUser;
+    const entries=F.collection(db,'boards',board.id,'entries');
+    const top=F.query(entries,F.orderBy('value',board.escape?'asc':'desc'),F.limit(10));
+    const [results,mine]=await Promise.all([F.getDocs(top),F.getDoc(F.doc(entries,user.uid))]);
+    if(context!==board)return;
+    const best=mine.data()?.value;
+    own.textContent=mine.exists()?display(board,best):'—';
+    list.replaceChildren();
+    results.docs.forEach((doc,i)=>{
+      const row=document.createElement('li');
+      if(doc.id===user.uid)row.setAttribute('aria-current','true');
+      for(const value of [i+1,alias(doc.id),display(board,doc.data().value)]){
+        const cell=document.createElement('span');
+        cell.textContent=value;
+        row.append(cell);
+      }
+      list.append(row);
+    });
+    $('onlineEmpty').hidden=!results.empty;
+    submit.hidden=!board.value||!user.emailVerified;
+    canSubmit=!submit.hidden&&better(board,best);
+    submit.textContent=canSubmit?tr('Odoslať ','Submit ')+display(board,board.value):
+      tr('Tvoj rekord je rovnaký alebo lepší','Your record is equal or better');
+  }
+  async function post(board,{F,db,auth}){
+    const user=auth.currentUser;
+    if(!user?.emailVerified||!board.value||!canSubmit)return;
+    const ref=F.doc(db,'boards',board.id,'entries',user.uid);
+    // Medzi načítaním tabuľky a kliknutím mohol hráč zlepšiť rekord inde.
+    const saved=await F.runTransaction(db,async transaction=>{
+      const previous=await transaction.get(ref);
+      if(!better(board,previous.data()?.value))return false;
+      transaction.set(ref,{value:board.value});
+      return true;
+    });
+    return saved?tr('Nový online rekord!','New online best!'):tr('Lepší výsledok už máš uložený.','A better result is already saved.');
+  }
+
+  // Rozpracované prihlásenie môže dobehnúť po zatvorení okna. Výsledky patria
+  // vždy tomu oknu a tej trati, z ktorej žiadosť prišla.
+  async function perform(action){
+    const board=context;
+    if(!board)return;
+    controls(true);
+    message(tr('Pripájam…','Connecting…'));
+    const previous=pending;
+    const job=async()=>{
+      if(previous)await previous;
+      if(context!==board)return;
+      try{
+        session??=await connect();
+        if(context!==board)return;
+        session.auth.languageCode=language;
+        const note=await action?.(board,session);
+        if(context!==board)return;
+        const user=session.auth.currentUser;
+        showAccount(user);
+        if(user)await readBoard(board,session);
+        else clearBoard();
+        if(context===board)message(note||'');
+      }catch(error){
+        if(context!==board)return;
+        if(session)showAccount(session.auth.currentUser);
+        message(failure(error));
+      }finally{
+        if(context===board)controls(false);
+      }
+    };
+    pending=job();
+    await pending;
+  }
+  function open(){
+    if(panel.open||lost||!['menu','finish'].includes(mode))return;
+    cancelRestart();keys.clear();
+    const escape=escapeSelected;
+    const value=mode==='finish'?(escape?Math.round(run.seconds*1000):run.score):0;
+    context={escape,value,id:(escape?'escape-':'free-')+course};
+    $('onlineContext').textContent=(escape?escapeName():'Freestyle')+' · '+labelFor(courses[course].name);
+    clearBoard();showForm(false);
+    form.hidden=account.hidden=true;
+    $('onlineSecure').hidden=window.isSecureContext;
+    panel.showModal();
+    if(!window.isSecureContext){
+      message(tr('Cez miestne HTTP môžeš jazdiť ako hosť. Na prihlásenie otvor hru cez HTTPS.',
+        'Play as a guest over local HTTP. Open the game over HTTPS to sign in.'));
+      return;
+    }
+    if(!navigator.onLine&&!session){
+      message(tr('Si offline. Jazdiť môžeš aj bez účtu. Po pripojení znova otvor rebríček.',
+        'You are offline. Play as a guest and reopen the leaderboard when connected.'));
+      return;
+    }
+    perform();
+  }
+  $('onlineToggle').onclick=$('onlineFinish').onclick=open;
+  $('onlineClose').onclick=()=>panel.close();
+  panel.onclose=()=>{
+    if(panel.open)return;
+    context=null;
+    form.reset();clearBoard();
+    $('onlineAlias').textContent='';
+    status.textContent='';
+  };
+  $('onlineSwitch').onclick=()=>{showForm(form.dataset.create!=='true');message('');email.focus()};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if($('onlineAuth').disabled)return;
+    const create=form.dataset.create==='true',address=email.value.trim(),pass=password.value;
+    password.value='';
+    perform(async(_,{A,auth})=>{
+      if(!create){
+        await A.signInWithEmailAndPassword(auth,address,pass);
+        return;
+      }
+      const {user}=await A.createUserWithEmailAndPassword(auth,address,pass);
+      await A.sendEmailVerification(user);
+      return tr('Overovací odkaz je na ceste. Skontroluj aj spam.','Verification sent. Check your spam folder too.');
+    });
+  };
+  $('onlineReset').onclick=()=>{
+    if(!email.reportValidity())return;
+    const address=email.value.trim();
+    perform(async(_,{A,auth})=>{
+      try{await A.sendPasswordResetEmail(auth,address)}
+      catch(error){if(error.code!=='auth/user-not-found')throw error}
+      return tr('Ak účet existuje, v e-maile nájdeš odkaz na obnovu hesla.',
+        'If the account exists, check your email for a password reset link.');
+    });
+  };
+  $('onlineSignOut').onclick=()=>perform(async(_,{A,auth})=>{
+    await A.signOut(auth);showForm(false);
+  });
+  $('onlineResend').onclick=()=>perform(async(_,{A,auth})=>{
+    await A.sendEmailVerification(auth.currentUser);
+    return tr('Nový overovací odkaz je na ceste.','New verification email sent.');
+  });
+  $('onlineCheck').onclick=()=>perform(async(_,{A,auth})=>{
+    await A.reload(auth.currentUser);
+    await A.getIdToken(auth.currentUser,true);
+    return auth.currentUser.emailVerified?tr('E-mail je overený.','Email verified.'):
+      tr('E-mail ešte nie je overený.','Email is not verified yet.');
+  });
+  $('onlineRefresh').onclick=()=>perform();
+  submit.onclick=()=>perform(post);
+})();

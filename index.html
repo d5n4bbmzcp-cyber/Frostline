@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="online.css">
 </head>
 <body>
   <canvas id="sky"></canvas>
@@ -41,6 +42,9 @@
   <header>
     <div id="brand"><svg><use href="#peaks"/></svg><span id="brandText">SNOWBOARD &nbsp; / &nbsp; FREESTYLE</span></div>
     <div id="tools">
+      <button id="onlineToggle" aria-haspopup="dialog" aria-label="Rebríček a účet" title="Rebríček a účet" data-en-label="Leaderboard and account" data-en-title="Leaderboard and account">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>
+      </button>
       <button id="language" aria-label="Prepnúť do angličtiny" title="English" data-en-label="Switch to Slovak" data-en-title="Switch to Slovak" data-en="SK">EN</button>
       <button id="ghostToggle" title="Súper podľa tvojej najrýchlejšej jazdy (T)" aria-label="Duch najrýchlejšej jazdy" data-en-label="Fastest run ghost"><svg><use href="#ghostIcon"/></svg></button>
       <button id="audio" aria-label="Zapnúť zvuk" title="Zvuk a hudba (M)" aria-pressed="false"><svg><use href="#mute"/></svg><span id="audioLabel"></span></button>
@@ -144,6 +148,7 @@
       <h2 id="heading"></h2>
       <div id="content"></div>
       <button class="primary" id="ok"></button>
+      <button id="onlineFinish" class="secondary" aria-haspopup="dialog" data-en="Online leaderboard" hidden>Online rebríček</button>
       <div id="rideOptions">
         <button class="secondary" id="restart" data-en="Restart">Odznova</button>
         <button class="secondary" id="rideHelp" data-en="Controls">Ovládanie</button>
@@ -152,6 +157,63 @@
     </section>
   </div>
   <div id="error" data-en="This game needs WebGL. Open index.html in Chrome with hardware acceleration enabled." hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
+  <dialog id="onlinePanel" aria-labelledby="onlineTitle" aria-describedby="onlineContext">
+    <div class="onlineHead">
+      <h2 id="onlineTitle" data-en="Leaderboard">Rebríček</h2>
+      <button id="onlineClose" type="button" aria-label="Zavrieť" data-en-label="Close" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div id="onlineContext"></div>
+    </div>
+    <div class="onlineBody">
+      <div id="onlineStatus" role="status" aria-atomic="true"></div>
+      <a id="onlineSecure" hidden href="https://d5n4bbmzcp-cyber.github.io/Frostline/" target="_blank" rel="noopener noreferrer" data-en="Open Frostline on GitHub Pages">Otvoriť Frostline na GitHub Pages</a>
+      <form id="onlineForm" method="dialog" hidden>
+        <p data-en="Only signed-in riders can see the top 10. Your nickname keeps your email private. Reloading signs you out.">Top 10 vidia len prihlásení jazdci. V rebríčku vystupuješ pod prezývkou. Obnovením stránky sa odhlásiš.</p>
+        <label><span data-en="Email">E-mail</span>
+          <input id="onlineEmail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+        </label>
+        <label><span data-en="Password">Heslo</span>
+          <input id="onlinePassword" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="onlineNew" data-en="Use at least 8 characters. Verify your email before your first submission.">Použi aspoň 8 znakov. Pred prvým odoslaním výsledku si over e-mail.</p>
+        <button id="onlineAuth" type="submit">
+          <span class="onlineLogin" data-en="Sign in">Prihlásiť sa</span>
+          <span class="onlineNew" data-en="Create account">Vytvoriť účet</span>
+        </button>
+        <div class="onlineRow">
+          <button id="onlineSwitch" type="button">
+            <span class="onlineLogin" data-en="Create account">Vytvoriť účet</span>
+            <span class="onlineNew" data-en="I have an account">Už mám účet</span>
+          </button>
+          <button id="onlineReset" class="onlineLogin" type="button" data-en="Forgot password?">Zabudnuté heslo?</button>
+        </div>
+      </form>
+      <div id="onlineAccount" hidden>
+        <div class="onlineRow">
+          <div><small data-en="Rider">Jazdec</small><div id="onlineAlias"></div></div>
+          <button id="onlineSignOut" data-en="Sign out">Odhlásiť sa</button>
+        </div>
+        <div id="onlineVerify" hidden>
+          <p data-en="Open the link in your email, then return to this tab without reloading and check verification.">Otvor odkaz v e-maile, potom sa bez obnovenia vráť na túto kartu a skontroluj overenie.</p>
+          <div class="onlineRow">
+            <button id="onlineResend" data-en="Resend email">Poslať znova</button>
+            <button id="onlineCheck" data-en="Check verification">Skontrolovať overenie</button>
+          </div>
+        </div>
+        <button id="onlineSubmit" hidden></button>
+        <div class="onlineRow onlineBest">
+          <span data-en="Your online best">Tvoj online rekord</span><b id="onlineOwn">—</b>
+        </div>
+        <div class="onlineRow">
+          <small>Top 10</small>
+          <button id="onlineRefresh" data-en="Refresh">Obnoviť</button>
+        </div>
+        <ol id="onlineList" role="list"></ol>
+        <p id="onlineEmpty" data-en="No results yet. You can submit yours at the finish.">Zatiaľ bez výsledkov. Svoj môžeš odoslať v cieli.</p>
+      </div>
+    </div>
+  </dialog>
   <script src="vendor/three.min.js"></script>
   <script src="language.js"></script>
   <script src="mountain.js"></script>
@@ -175,5 +237,6 @@
   <script src="shortcut.js"></script>
   <script src="escape.js"></script>
   <script src="game.js"></script>
+  <script src="online.js"></script>
 </body>
 </html>

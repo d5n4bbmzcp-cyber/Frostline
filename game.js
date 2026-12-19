@@ -26,7 +26,7 @@ let course=club.last,mode='menu',world,events,sections,run,pausedFrom,clock=0;
 let records=courses.map(()=>0),canSave=true;
 try{records=records.map((_,i)=>Math.max(0,parseInt(localStorage.getItem('frostline.score.'+i))||0))}
 catch{canSave=false}
-const keys=new Set();
+const keys=new Set(),onlinePanel=$('onlinePanel');
 const touch=makeTouchControls(triggerTrick);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const medals=['Bronz','Striebro','Zlato'];
@@ -223,6 +223,7 @@ function setMode(m){
   $('veil').hidden=!dialog;
   $('veil').dataset.screen=m;
   $('rideOptions').hidden=m==='finish'&&escapeSelected;
+  $('onlineFinish').hidden=m!=='finish'||(run.escape?run.avalanche.result!=='escaped':run.score<=0);
   $('veil').querySelector('section').scrollTop=0;
   $('content').scrollTop=0;
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
@@ -727,12 +728,14 @@ $('audio').onclick=toggleAudio;$('help').onclick=help;$('stop').onclick=pause;
 $('ok').onclick=ok;$('back').onclick=()=>menu();
 $('restart').onclick=start;$('rideHelp').onclick=help;
 window.addEventListener('keydown',e=>{
+  if(onlinePanel.open)return;
   if(e.metaKey||e.ctrlKey||e.altKey||e.code==='Tab')return;
   if((e.code==='Enter'||e.code==='Space')&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(!e.repeat)control(e.code,e.timeStamp);
 });
 window.addEventListener('keyup',e=>{
+  if(onlinePanel.open)return;
   keys.delete(e.code);
   if(e.code==='KeyR'){
     // Aj pri nízkom FPS môže tretia sekunda uplynúť medzi dvomi snímkami.
@@ -768,7 +771,7 @@ function frame(now){
   if(restartSince!==null)updateRestart(now);
   const dt=clamp((now-previous)/1000,0,.1);previous=now;
   rideAudio(run);
-  if(!lost&&(mode==='menu'||mode==='garage'||mode==='ride')){
+  if(!lost&&(mode==='ride'||mode==='garage'||(mode==='menu'&&!onlinePanel.open))){
     clock+=dt;
     if(mode==='ride'){
       accumulator+=dt;

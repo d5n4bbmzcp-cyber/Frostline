@@ -2,13 +2,27 @@
 
 3D snowboardová hra pre jedného hráča. Preleť cez kruhy, skĺzni sa po zábradlí a kombinuj saltá s otočkami. Na deviatich tratiach ťa čaká 27 výziev a môžeš pretekať s duchom svojej najrýchlejšej jazdy.
 
+**[Hrať v prehliadači na počítači alebo telefóne](https://d5n4bbmzcp-cyber.github.io/Frostline/)**
+
 ## Spustenie
 
-Dvojklikom otvor **index.html** v Chrome. Hra potrebuje WebGL. Nepotrebuješ internet, balíčkový manažér ani lokálny server. Súbory ponechaj spolu v priečinku Frostline.
+Dvojklikom otvor **index.html** v Chrome. Hra potrebuje WebGL. Na hranie bez účtu nepotrebuješ internet, balíčkový manažér ani lokálny server. Súbory ponechaj spolu v priečinku Frostline.
 
 Vo VS Code môžeš otvoriť celý priečinok a použiť **Run → Start Debugging** (F5, na niektorých Macoch Fn + F5). Konfigurácia **Frostline · Chrome** je v súbore `.vscode/launch.json`.
 
+## Účet a online rebríčky
+
+1. Na [stránke hry](https://d5n4bbmzcp-cyber.github.io/Frostline/) vyber trať a režim. Hore ťukni na **pohár** a vyber **Vytvoriť účet**. Použi vlastný e-mail a nové heslo s aspoň ôsmimi znakmi. Registrácia je dobrovoľná.
+2. V e-maile otvor overovací odkaz. Vráť sa do otvorenej hry a ťukni na **Skontrolovať overenie**. Ak si kartu zavrel alebo obnovil, prihlás sa znova. Prihlásenie ostáva iba v pamäti otvorenej hry.
+3. V cieli otvor **Online rebríček** a stlač **Odoslať** pri svojom výsledku. Vo Freestyle vyhráva najvyššie skóre, v Úniku pred lavínou najkratší čas úspešného úniku. Každá z deviatich tratí má dve samostatné tabuľky. Hra nikdy neodošle staré lokálne rekordy automaticky.
+
+Prihlásení hráči vidia desať najlepších a svoj online rekord. Prezývka vzniká z identifikátora účtu a na oboch zariadeniach bude rovnaká. Prihlasovanie a obnovu hesla zabezpečuje Firebase Authentication. Firestore ukladá pri identifikátore hráča len číslo výsledku pre zvolený režim a trať. E-mail a heslo do rebríčka nepatria. Výbava, výzvy a záznamy ducha zostávajú v zariadení.
+
+Pravidlá povoľujú pridanie a zlepšenie iba vlastného výsledku po overení e-mailu a kontrolujú jeho typ aj rozsah. Výsledok počíta prehliadač. Server neprehráva jazdu na overenie jej priebehu, preto ber rebríček ako priateľskú súťaž.
+
 ## Hra na telefóne
+
+Na prihlásenie v telefóne použi [GitHub Pages cez HTTPS](https://d5n4bbmzcp-cyber.github.io/Frostline/). Spúšťač **Telefon.command** používa v domácej sieti HTTP, takže tam hráš ako hosť. Ikona pohára ponúkne otvorenie verzie s HTTPS.
 
 1. Pripoj telefón a Mac k rovnakej domácej Wi-Fi. Na Macu otvor dvojklikom **Telefon.command** v priečinku hry. Spúšťač používa Python 3.
 2. Naskenuj telefónom QR kód, ktorý sa otvorí na Macu, alebo prepíš adresu z okna Terminálu do prehliadača telefónu. Ak na Macu chýbajú nástroje na vytvorenie QR kódu, použi adresu.
@@ -168,7 +182,7 @@ Za kryštál získaš 100 bodov, za prelet kruhom 450, za každú dokončenú ot
 | Ohnivá kaldera | 1 800 m | 6 500 | 17 000 | 35 000 |
 | Tichý fjord | 1 560 m | 5 000 | 13 500 | 28 000 |
 
-Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `localStorage`. Po presunutí hry alebo zmene prehliadača môžeš mať samostatné výsledky.
+Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `localStorage`. Po presunutí hry alebo zmene prehliadača môžeš mať samostatné výsledky.
 
 ## Zdrojový kód
 
@@ -189,5 +203,7 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 - `ghost.js` zaznamenáva a prehráva najrýchlejšiu jazdu na každej trati.
 - `club.js` spravuje garáž, výzvy a uložený postup.
 - `index.html` a `style.css` tvoria rozhranie.
+- `online.js` a `online.css` zabezpečujú účet a rebríčky. Firebase SDK 12.19.0 z Google CDN sa načíta až pri otvorení rebríčka. [Verejná konfigurácia webovej aplikácie](https://firebase.google.com/docs/projects/api-keys) identifikuje projekt. Prístup k dátam riadia pravidlá v `firestore.rules`.
+- `firebase.json` obsahuje lokálne nastavenia emulátorov. Na vývoj použi samostatný testovací projekt. Pre vlastnú kópiu hry nahraď konfiguráciu v `online.js` údajmi vlastnej webovej aplikácie a uprav odkazy na GitHub Pages.
 - `touch.js` a `mobile.css` spravujú dotykovú páčku, gestá a rozloženie na telefóne.
 - `vendor/` obsahuje Three.js 0.160.1 (MIT) a písma Barlow a Barlow Condensed (SIL Open Font License). Licencie sú priložené v rovnakom priečinku.
