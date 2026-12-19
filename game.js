@@ -32,10 +32,8 @@ const medals=['Bronz','Striebro','Zlato'];
 const goals=courses.map(c=>c.medals);
 function medal(score){
   const count=goals[course].filter(n=>score>=n).length;
-  return count?medals[count-1]:'';
+  return count?labelFor(medals[count-1]):'';
 }
-const numbers=new Intl.NumberFormat('sk-SK');
-const num=n=>numbers.format(Math.floor(n));
 const pressed=code=>keys.has(code)||touch.held(code);
 const held=(code,alternate)=>pressed(code)||!!alternate&&pressed(alternate);
 const ease=(v,target,s,dt)=>mix(v,target,1-Math.exp(-s*dt));
@@ -108,7 +106,7 @@ function finishGate(group,c){
   }
   const cv=document.createElement('canvas');cv.width=512;cv.height=128;
   const g=cv.getContext('2d');g.fillStyle='#d4ff46';g.textAlign='center';
-  g.font='italic 900 105px sans-serif';g.fillText('CIEĽ',256,105);
+  g.font='italic 900 105px sans-serif';g.fillText(tr('CIEĽ','FINISH'),256,105);
   const plane=new T.Mesh(new T.PlaneGeometry(7,1.82),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true}));
   plane.position.set(0,6.57,.32);gate.add(plane);
 }
@@ -224,13 +222,16 @@ function setMode(m){
 }
 function menu(next=course){
   course=(next+courses.length)%courses.length;
+  updateMenuLabels();resetWorld();setMode('menu');
+}
+function updateMenuLabels(){
   const c=courses[course];
   $('routeNo').textContent=courseLabel();
-  $('route').textContent=c.name;$('level').textContent=c.level.toUpperCase();
+  $('route').textContent=labelFor(c.name);$('level').textContent=labelFor(c.level).toUpperCase();
   $('length').textContent=num(c.length)+' m';
-  $('best').textContent='Rekord '+(records[course]?num(records[course])+' b.':'—');
+  $('best').textContent=tr('Rekord ','Best ')+(records[course]?num(records[course])+tr(' b.',' pts'):'—');
   $('medal').textContent=medal(records[course]);
-  updateClub();resetWorld();setMode('menu');
+  updateClub();
 }
 function start(){
   $('reward').textContent='';
@@ -249,7 +250,7 @@ function start(){
   run.maxRings=events.filter(e=>e.type==='ring').length;
   run.maxGems=events.filter(e=>e.type==='gem').length;
   $('notice').classList.remove('longTrick');
-  $('notice').textContent='';$('runName').textContent=courses[course].name;
+  $('notice').textContent='';$('runName').textContent=labelFor(courses[course].name);
   setMode('ride');tone(330,.22);tone(495,.19,.55);tone(660,.25,1.1);
   hud();
 }
@@ -260,21 +261,38 @@ function dialog(m,kicker,title,content,label){
 }
 function help(){
   pausedFrom=mode;
-  dialog('help','FROSTLINE  /  OVLÁDANIE','Ako hrať',touch.enabled?touchGuide():
-    '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
+  dialog('help',tr('FROSTLINE  /  OVLÁDANIE','FROSTLINE  /  CONTROLS'),tr('Ako hrať','How to play'),
+    touch.enabled?touchGuide():desktopGuide(),tr('Rozumiem','Got it'));
+}
+function desktopGuide(){
+  if(language==='en')return '<div>Carve <b>← → &nbsp; / &nbsp; A D</b></div><div>Speed up or brake <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
+    '<div>Jump or pop off a ramp <b>Space</b></div><div>Spin in the air <b>Q or E</b></div>'+
+    '<div>Frontflip in the air <b>Hold W or ↑</b></div><div>Backflip in the air <b>Hold S or ↓</b></div>'+
+    '<div>Instant flip <b>F</b></div><div>Race your ghost <b>T</b></div>'+
+    '<div>Grab the board <b>Hold X</b></div><div>Nose / tail in the air <b>X + ↑ / ↓</b></div>'+
+    '<div>Pause <b>P</b></div><div>Restart <b>Hold R for 3 seconds</b></div>'+
+    '<p>In the air, hold X with W or ↑ for a Nose Grab, or with S or ↓ for a Tail Grab. Release the direction when the meter fills. Land on your board to score.</p>'+
+    '<p>Blue ramps launch you automatically. Press Space at the lip for extra height. Fly through rings for a speed boost. To combine tricks, press F and hold Q or E at takeoff.</p>'+
+    '<p>Start flips and spins at takeoff. Line up your board with your direction of travel before landing. Missing by more than 35° or leaving a trick unfinished ends your combo.</p>'+
+    '<p>Ride straight onto orange rails. Tap the arrow keys to balance. Press Space in the green zone for a bigger jump. In the menu, press G for the garage or V for challenges.</p>';
+  return '<div>Oblúky <b>← → &nbsp; / &nbsp; A D</b></div><div>Zrýchliť a brzdiť <b>↑ ↓ &nbsp; / &nbsp; W S</b></div>'+
     '<div>Skok alebo odraz na hrane rampy <b>Medzerník</b></div><div>Otočka vo vzduchu <b>Q alebo E</b></div>'+
     '<div>Frontflip vo vzduchu <b>Drž W alebo ↑</b></div><div>Backflip vo vzduchu <b>Drž S alebo ↓</b></div><div>Okamžité salto <b>F</b></div><div>Osobný súper <b>T</b></div>'+
     '<div>Chytenie dosky <b>Drž X</b></div><div>Špička / pätka vo vzduchu <b>X + ↑ / ↓</b></div><div>Pauza <b>P</b></div><div>Začať odznova <b>Drž R 3 sekundy</b></div>'+
     '<p>Vo vzduchu podrž X s W alebo ↑ pre Nose Grab, s S alebo ↓ pre Tail Grab. Po vyplnení ukazovateľa pusti smer. Body získaš po dopade na dosku.</p>'+
     '<p>Na modrej rampe sa odrazíš automaticky. Medzerník na jej konci pridá výšku. Preleť kruhom a získaj zrýchlenie. Pri odraze stlač F a podrž Q alebo E.</p>'+
     '<p>Salto aj otočku začni pri odraze. Pri dopade smeruj doskou pozdĺž jazdy. Odchýlka nad 35° alebo nedotočený trik ukončí sériu.</p>'+
-    '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>',
-    'Rozumiem');
+    '<p>Na oranžové zábradlie vojdi rovno. Krátkymi stlačeniami šípok vyvažuj dosku. V zelenej časti stlač medzerník pre silný odraz. V menu otvoríš garáž cez G a výzvy cez V.</p>';
+}
+function statRow(label,value){
+  return '<div>'+label+' <b>'+value+'</b></div>';
 }
 function pause(){
-  if(mode==='ride')dialog('pause',courses[course].name,'Pauza',
-    '<div>Skóre <b>'+num(run.score)+'</b></div><div>Do cieľa <b>'+Math.ceil(courses[course].length-run.d)+' m</b></div>'+pauseTasks(run)+
-    (touch.enabled?'':'<p>Reštart · drž R 3 sekundy &nbsp; / &nbsp; H · Ovládanie</p>'),'Pokračovať');
+  if(mode==='ride')dialog('pause',labelFor(courses[course].name),tr('Pauza','Paused'),
+    statRow(tr('Skóre','Score'),num(run.score))+
+    statRow(tr('Do cieľa','Distance left'),Math.ceil(courses[course].length-run.d)+' m')+pauseTasks(run)+
+    (touch.enabled?'':'<p>'+tr('Reštart · drž R 3 sekundy &nbsp; / &nbsp; H · Ovládanie',
+      'Restart · hold R for 3 seconds &nbsp; / &nbsp; H · Controls')+'</p>'),tr('Pokračovať','Resume'));
   else if(mode==='pause')setMode('ride');
 }
 function finish(){
@@ -284,20 +302,24 @@ function finish(){
   const completed=completeChallenges(r);
   const best=r.score>records[course];
   const next=goals[course].find(g=>g>r.score);
-  const target=next?'<div>Ďalšia medaila <b>'+num(next)+' b.</b></div>':'';
+  const target=next?statRow(tr('Ďalšia medaila','Next medal'),num(next)+tr(' b.',' pts')):'';
   if(best){
     records[course]=r.score;
     try{localStorage.setItem('frostline.score.'+course,r.score)}catch{canSave=false}
   }
-  dialog('finish',best?'NOVÝ REKORD  /  '+courses[course].name:'CIEĽ  /  '+courses[course].name,
-    num(r.score)+' bodov','<div>Medaila <b>'+(medal(r.score)||'—')+'</b></div>'+target+'<div>'+(faster?'Nový najlepší čas':'Čas')+' <b>'+bestTime(r.seconds)+'</b></div>'+
-    '<div>Časový bonus <b>+'+num(bonus)+'</b></div><div>Kryštály <b>'+r.gems+' / '+r.maxGems+'</b></div>'+
-    '<div>Kruhy <b>'+r.rings+' / '+r.maxRings+'</b></div>'+
-    '<div>Zábradlia <b>'+r.railsDone+' / '+r.maxRails+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m</b></div>'+
-    '<div>Triky <b>'+r.tricks+'</b></div>'+
-    (r.noseGrabs||r.tailGrabs?'<div>Nose Grab / Tail Grab <b>'+r.noseGrabs+' / '+r.tailGrabs+'</b></div>':'')+
-    '<div>Čisté dopady <b>'+r.cleanLandings+'</b></div><div>Pády <b>'+r.falls+'</b></div>'+
-    completed+(!canSave||!ghost.persisted()?'<p>Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.</p>':''),'Ďalšia trať');
+  const heading=best?tr('NOVÝ REKORD','NEW RECORD'):tr('CIEĽ','FINISH');
+  dialog('finish',heading+'  /  '+labelFor(courses[course].name),num(r.score)+tr(' bodov',' points'),
+    statRow(tr('Medaila','Medal'),medal(r.score)||'—')+target+
+    statRow(faster?tr('Nový najlepší čas','New best time'):tr('Čas','Time'),bestTime(r.seconds))+
+    statRow(tr('Časový bonus','Time bonus'),'+'+num(bonus))+
+    statRow(tr('Kryštály','Crystals'),r.gems+' / '+r.maxGems)+
+    statRow(tr('Kruhy','Rings'),r.rings+' / '+r.maxRings)+
+    statRow(tr('Zábradlia','Rails'),r.railsDone+' / '+r.maxRails+' &nbsp; · &nbsp; '+Math.floor(r.railMeters)+' m')+
+    statRow(tr('Triky','Tricks'),r.tricks)+
+    (r.noseGrabs||r.tailGrabs?statRow('Nose Grab / Tail Grab',r.noseGrabs+' / '+r.tailGrabs):'')+
+    statRow(tr('Čisté dopady','Clean landings'),r.cleanLandings)+statRow(tr('Pády','Crashes'),r.falls)+
+    completed+(!canSave||!ghost.persisted()?'<p>'+tr('Ukladanie je obmedzené. Časť výsledkov platí len do zatvorenia hry.',
+      'Storage is limited. Some results will be lost when you close the game.')+'</p>':''),tr('Ďalšia trať','Next course'));
   [392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
 }
 function say(msg,duration=.93){
@@ -325,7 +347,7 @@ function crash(reason=''){
   r.hit=1;r.chain=0;r.combo=1;r.vd=7;r.dx*=-.23;
   r.speed=Math.hypot(r.vd,r.dx);r.falls++;r.burst=172;
   r.spring=0;r.compress=0;r.ringFlash=0;
-  r.boost=0;say('PÁD',.91);snowSound('fall');
+  r.boost=0;say(tr('PÁD','CRASH'),.91);snowSound('fall');
 }
 function land(){
   const r=run;
@@ -356,7 +378,7 @@ function land(){
 // Fyzika beží v krátkych krokoch aj pri pomalšom vykresľovaní.
 function physics(dt){
   const r=run,c=courses[course];
-  if(r.ready>0){r.ready-=dt;if(r.ready<=0)say('ŠTART',.62);return}
+  if(r.ready>0){r.ready-=dt;if(r.ready<=0)say(tr('ŠTART','GO!'),.62);return}
   r.seconds+=dt;
   for(const name of ['hit','notice','boost','showJump','flipBuffer','ringFlash','landingCue'])r[name]=Math.max(0,r[name]-dt);
   if(r.hit<1e-8)r.hit=0;
@@ -449,7 +471,7 @@ function hud(){
   badge.hidden=!!r.rail||(!failed&&r.landingCue<=0);
   if(!badge.hidden){
     badge.classList.toggle('miss',failed);
-    hudText('landingText',failed?r.crashReason:'Čistý dopad!');
+    hudText('landingText',failed?labelFor(r.crashReason):tr('Čistý dopad!','Clean landing!'));
   }
   $('flight').hidden=!(r.showJump>0||(r.air&&!r.falling));
   if(!$('flight').hidden){
@@ -463,21 +485,21 @@ function hud(){
       if(!r.grabSide)bar.style.transform='scaleX('+(r.grabTime/GRAB_HOLD)+')';
       else if(bar.style.transform)bar.style.transform='';
     }
-    hudText('jumpLabel',r.air?'SKOK':'MAX.');
-    hudText('height',(r.air?r.clearance:r.peak).toFixed(1).replace('.',','));
-    $('airtime').textContent=r.airtime.toFixed(2).replace('.',',');
+    hudText('jumpLabel',r.air?tr('SKOK','JUMP'):'MAX.');
+    hudText('height',decimal(r.air?r.clearance:r.peak,1));
+    $('airtime').textContent=decimal(r.airtime,2);
   }
-  if(r.ready>0)hudText('notice','PRIPRAV SA');
+  if(r.ready>0)hudText('notice',tr('PRIPRAV SA','GET READY'));
   else if(r.notice===0)hudText('notice',r.air&&r.turns? (r.turns*360)+'°':'');
   if(touch.enabled)return;
   const nearRamp=r.ramps.find(e=>e.d>r.d&&e.d-r.d<21&&Math.abs(r.x-e.x)<4);
   const nearRail=r.rails.find(e=>e.d-RAIL.lead>r.d&&e.d-r.d<36);
-  hudText('tip',r.hit?'Po páde pokračuješ automaticky':
-    r.rail?'V zelenej časti stlač medzerník':
-    r.air?'↑ Frontflip  ·  ↓ Backflip  ·  Q / E Otočka  ·  X Grab':
-    nearRail?'Zábradlie   ·   Nájdi oranžové šípky':
-    nearRamp?'Koniec rampy   ·   Medzerník + F':
-    r.d<42?'←  →   Oblúky     ·     Medzerník   Skok':'');
+  hudText('tip',r.hit?tr('Po páde pokračuješ automaticky','You get back up automatically'):
+    r.rail?tr('V zelenej časti stlač medzerník','Press Space in the green zone'):
+    r.air?tr('↑ Frontflip  ·  ↓ Backflip  ·  Q / E Otočka  ·  X Grab','↑ Frontflip  ·  ↓ Backflip  ·  Q / E Spin  ·  X Grab'):
+    nearRail?tr('Zábradlie   ·   Nájdi oranžové šípky','Rail ahead   ·   Look for orange arrows'):
+    nearRamp?tr('Koniec rampy   ·   Medzerník + F','Ramp lip   ·   Space + F'):
+    r.d<42?tr('←  →   Oblúky     ·     Medzerník   Skok','←  →   Carve     ·     Space   Jump'):'');
 }
 function paint(dt,preview){
   const r=run;
@@ -614,6 +636,14 @@ function control(code,now=performance.now()){
   }
 }
 $('start').onclick=start;$('prev').onclick=()=>menu(course-1);$('next').onclick=()=>menu(course+1);
+$('language').onclick=()=>{
+  if(mode!=='menu'||lost)return;
+  language=language==='sk'?'en':'sk';
+  try{localStorage.setItem(languageKey,language)}catch{}
+  localizeMarkup();
+  refreshAudioLabel();
+  updateMenuLabels();
+};
 $('audio').onclick=toggleAudio;$('help').onclick=help;$('stop').onclick=pause;
 $('ok').onclick=ok;$('back').onclick=()=>menu();
 $('restart').onclick=start;$('rideHelp').onclick=help;
@@ -647,7 +677,7 @@ $('world').addEventListener('webglcontextlost',event=>{
   lost=true;
   cancelRestart();
   if(mode==='ride')pause();
-  $('error').textContent='Obnovujem 3D grafiku… Ak sa obraz nevráti, obnov stránku.';
+  $('error').textContent=tr('Obnovujem 3D grafiku… Ak sa obraz nevráti, obnov stránku.','Restoring 3D graphics… Reload the page if the picture does not return.');
   $('error').hidden=false;
 });
 $('world').addEventListener('webglcontextrestored',()=>{
@@ -672,4 +702,4 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-setupClub();menu();requestAnimationFrame(frame);
+setupClub();refreshAudioLabel();menu();requestAnimationFrame(frame);

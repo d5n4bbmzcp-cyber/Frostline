@@ -69,7 +69,13 @@ Páčka a tlačidlá sa zapnú pri rozpoznaní iPhonu alebo telefónu s Androido
 
 Pri držaní **R** sleduj ukazovateľ priebehu. Ak kláves pustíš skôr, prepneš okno, skryješ kartu alebo zmeníš herný režim, odpočet sa zruší. Krátke stlačenia sa nesčítavajú. Ďalší reštart vyžaduje nové stlačenie. Na telefóne stačí v pauze ťuknúť na **Odznova**.
 
-V menu stlač **M** alebo ťukni na reproduktor. Zaznie pokojná zimná melódia so zvončekmi. Pri štarte hudba stíchne. Počas jazdy počuješ vietor podľa rýchlosti, záber hrany, brzdenie, kovový zvuk zábradlia a sneh pri odraze, dopade či páde. V pauze a pri skrytí karty zvuk stíchne. Rovnakým tlačidlom ho môžeš kedykoľvek vypnúť. Pri otvorení hry je zvuk vypnutý.
+## Hudba a jazyk
+
+Zimná melódia so zvončekmi sa spustí pri prvom kliknutí, ťuknutí alebo stlačení klávesu v menu. Ak chceš počúvať hudbu ešte pred jazdou, vyber **Zapnúť zvuk** alebo stlač **M**. Tým istým tlačidlom zvuk stlmíš. Hra si stlmenie zapamätá aj pri ďalšom otvorení.
+
+Pri štarte hudba stíchne. Počas jazdy počuješ vietor podľa rýchlosti, záber hrany, brzdenie, kovový zvuk zábradlia a sneh pri odraze, dopade či páde. V pauze a pri skrytí karty zvuk stíchne.
+
+Tlačidlo **EN** v hornej lište menu prepne hru do angličtiny. Cez **SK** sa vrátiš k slovenčine. Voľba sa uloží v prehliadači a neovplyvní rekordy, výzvy ani výbavu.
 
 ## Frontflip a backflip
 
@@ -140,6 +146,7 @@ Rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači cez `local
 
 - `physics.js` počíta pohyb dosky, sklon, záber hrany, odrazy a tlmenie dopadu v krokoch po 1/120 sekundy.
 - `game.js` spravuje vstup, kameru, kolízie, body a prekážky.
+- `language.js` spravuje slovenčinu, angličtinu a formátovanie čísel.
 - `audio.js` vytvára pôvodnú hudbu v menu a zvuky jazdy priamo v prehliadači cez Web Audio.
 - `mountain.js` obsahuje parametre tratí, panorámy, lesy a pohyblivú lanovku.
 - `trails.js` určuje profil a rozloženie nových tratí. `horizons.js` kreslí ich panorámy a `scenery.js` vytvára priestorové kulisy.

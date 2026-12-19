@@ -1,8 +1,9 @@
 'use strict';
 
-// Zvuk sa vytvorí až pri prvom stlačení M alebo ťuknutí na reproduktor.
+// Prehliadač môže čakať na gesto aj vtedy, keď hráč zvuk nezakázal.
 let audio,master,noise,noiseGain,edgeGain,edgeFilter,railGain,metal;
-let enabled=false,carol=null;
+let enabled=false,muted=false,carol=null;
+try{muted=localStorage.getItem('frostline.muted')==='1'}catch{}
 function volume(bus,value,fade=.045){
   bus.gain.setTargetAtTime(value,audio.currentTime,fade);
 }
@@ -34,22 +35,55 @@ function initAudio(){
   wind.connect(edgeFilter).connect(edgeGain);
   wind.connect(metal).connect(railGain);
   wind.start();
+  audio.onstatechange=syncAudio;
+}
+function refreshAudioLabel(){
+  const button=$('audio');
+  const action=enabled?tr('Vypnúť zvuk','Mute sound'):tr('Zapnúť zvuk','Enable sound');
+  $('audioLabel').textContent=enabled?tr('Zvuk zapnutý','Sound on'):action;
+  button.querySelector('use').setAttribute('href',enabled?'#sound':'#mute');
+  button.title=action+' (M)';
+  button.setAttribute('aria-label',action);
+  button.setAttribute('aria-pressed',String(enabled));
+}
+function unlockAudio(){
+  if(muted||document.hidden||(enabled&&audio.state==='running'))return;
+  if(!audio||audio.state==='closed'){
+    try{initAudio()}catch{audio=null}
+    if(!audio)return;
+  }
+  // Ak prehliadač prehrávanie zamietne, ďalšie gesto ho skúsi znova.
+  if(audio.state!=='running')audio.resume().then(syncAudio,syncAudio);
+  syncAudio();
 }
 function toggleAudio(){
-  const button=$('audio');
-  button.blur();
-  if(!audio)initAudio();
-  if(!audio)return;
-  enabled=!enabled;
-  if(enabled)audio.resume();
-  button.querySelector('use').setAttribute('href',enabled?'#sound':'#mute');
-  button.setAttribute('aria-label',enabled?'Vypnúť zvuk':'Zapnúť zvuk');
-  button.setAttribute('aria-pressed',String(enabled));
-  syncAudio();
+  $('audio').blur();
+  muted=enabled;
+  try{localStorage.setItem('frostline.muted',muted?'1':'0')}catch{}
+  if(muted)syncAudio();
+  else unlockAudio();
   if(mode!=='menu')tone(660,.17);
 }
+// Gesto spracujeme ešte pred zmenou obrazovky. Reproduktor a M majú vlastný prepínač.
+function audioGesture(e){
+  if(!e.isTrusted||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.code==='Tab'||e.code==='KeyM')return;
+  if(e.target.closest?.('#audio')&&(e.type!=='keydown'||e.code==='Space'||e.code==='Enter'))return;
+  unlockAudio();
+}
+for(const event of ['click','touchend','keydown']){
+  window.addEventListener(event,audioGesture,{capture:true,passive:true});
+}
+// Po návrate z pozadia môže zostať prehrávanie prerušené až do ďalšieho gesta.
+document.addEventListener('visibilitychange',()=>{if(audio)unlockAudio()});
 function syncAudio(){
   if(!audio)return;
+  const active=!muted&&audio.state==='running';
+  if(enabled!==active){
+    enabled=active;
+    // Na iOS označíme hudbu ako prehrávanie médií len pre túto stránku.
+    try{if(navigator.audioSession)navigator.audioSession.type=enabled?'playback':'auto'}catch{}
+    refreshAudioLabel();
+  }
   const audible=enabled&&!document.hidden&&mode!=='pause';
   volume(master,audible?.76:0,.012);
   if(!audible||mode!=='ride'||run.ready>0){
@@ -100,7 +134,7 @@ function winterMusic(){
   echo.delayTime.value=.57;
   const reflected=channel(bus,.19);
   soft.connect(bus);soft.connect(echo).connect(reflected);
-  volume(bus,1,.22);
+  volume(bus,1.5,.14);
   const hz=n=>440*2**((n-69)/12);
   const beat=.39;
   let step=0,next=audio.currentTime+.04;

@@ -109,7 +109,7 @@ function stepRail(r,c,input,dt){
     r.railMeters+=meters;r.tricks++;
     if(full)r.railsDone++;
     if(perfect)r.boost=Math.max(2,r.boost);
-    say((perfect?'SUPER ODRAZ':slipping?'ZOSUN':'SLIDE')+'  +'+num(points),.76);
+    say((perfect?tr('SUPER ODRAZ','GREAT POP'):slipping?tr('ZOSUN','SLIP'):'SLIDE')+'  +'+num(points),.76);
     tone(perfect?880:520,.16);if(perfect)tone(1320,.21,.08);
   }
   r.rail=null;r.railQueued=false;
@@ -129,10 +129,10 @@ function railDisplay(r){
   const slide=Math.max(0,r.d-r.slideStart);
   panel.classList.toggle('green',green);
   panel.classList.toggle('risk',Math.abs(r.balance)>.7);
-  $('railLabel').textContent=green?'ODRAZ TERAZ':Math.abs(r.balance)>.7?
-    (r.balance>0?'← DOĽAVA':'DOPRAVA →'):'ROVNOVÁHA';
+  $('railLabel').textContent=green?tr('ODRAZ TERAZ','JUMP NOW'):Math.abs(r.balance)>.7?
+    (r.balance>0?tr('← DOĽAVA','← LEFT'):tr('DOPRAVA →','RIGHT →')):tr('ROVNOVÁHA','BALANCE');
   $('railLength').textContent=Math.floor(slide)+' m';
   $('railNeedle').style.left=(50+r.balance*49)+'%';
   $('railFill').style.width=100*clamp((r.d-e.d)/(e.end-e.d),0,1)+'%';
-  $('railKey').textContent=green?'SKOK':'←  →';
+  $('railKey').textContent=green?tr('SKOK','JUMP'):'←  →';
 }

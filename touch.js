@@ -97,6 +97,15 @@ function makeTouchControls(onTrick){
 }
 
 function touchGuide(){
+  if(language==='en')return '<div>Steer and balance <b>Stick left or right</b></div>'+
+    '<div>Speed up <b>Stick up ↑</b></div><div>Brake <b>Stick down ↓</b></div>'+
+    '<div>Extra lift <b>JUMP</b></div><div>Spin left or right <b>Hold 360°</b></div>'+
+    '<p>Move the stick with your left thumb. Push farther to turn harder, or diagonally to speed up or brake while turning.</p>'+
+    '<p>In the air, hold the stick up for a frontflip or down for a backflip. The flip starts automatically if you have enough time. Tap FLIP to start immediately.</p>'+
+    '<p>At the lip of a blue ramp, tap JUMP and slide your thumb to FLIP. To spin with a grab, hold GRAB and slide your thumb to 360°.</p>'+
+    '<p>In the air, hold GRAB and push up for a Nose Grab or down for a Tail Grab. Center the stick when the meter fills. Land on your board to score.</p>'+
+    '<p>On rails, nudge the stick to balance. Tap JUMP in the green zone.</p>'+
+    '<p>Start flips and spins at takeoff. Line up your board with your direction of travel before landing. Missing by more than 35° causes a crash and ends your combo.</p>';
   return '<div>Oblúky a rovnováha <b>Páčka do strán</b></div>'+
     '<div>Zrýchliť <b>Páčka hore ↑</b></div><div>Brzdiť <b>Páčka dole ↓</b></div>'+
     '<div>Silnejší odraz <b>SKOK</b></div><div>Otočka doľava alebo doprava <b>Drž 360°</b></div>'+

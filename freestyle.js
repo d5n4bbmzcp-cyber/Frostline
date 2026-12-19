@@ -44,7 +44,7 @@ function hitRing(e,r){
   r.rings++;r.boost=Math.max(r.boost,2.65);
   r.ringFlash=.68;
   const bonus=earn(450);
-  say('KRUH   +'+num(bonus),.63);
+  say(tr('KRUH   +','RING   +')+num(bonus),.63);
   tone(740,.19);tone(989,.28,.065);tone(1480,.29,.12);
 }
 

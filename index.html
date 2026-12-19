@@ -37,10 +37,11 @@
   <header>
     <div id="brand"><svg><use href="#peaks"/></svg><span>SNOWBOARD &nbsp; / &nbsp; FREESTYLE</span></div>
     <div id="tools">
-      <button id="ghostToggle" title="Súper podľa tvojej najrýchlejšej jazdy (T)" aria-label="Duch najrýchlejšej jazdy"><svg><use href="#ghostIcon"/></svg></button>
-      <button id="audio" aria-label="Zapnúť zvuk" title="Zvuk a hudba (M)" aria-pressed="false"><svg><use href="#mute"/></svg></button>
-      <button id="help" aria-label="Ako hrať" title="Ako hrať (H)">?</button>
-      <button id="stop" aria-label="Pauza" title="Pauza (P)" hidden><svg><use href="#pause"/></svg></button>
+      <button id="language" aria-label="Prepnúť do angličtiny" title="English" data-en-label="Switch to Slovak" data-en-title="Switch to Slovak" data-en="SK">EN</button>
+      <button id="ghostToggle" title="Súper podľa tvojej najrýchlejšej jazdy (T)" aria-label="Duch najrýchlejšej jazdy" data-en-label="Fastest run ghost"><svg><use href="#ghostIcon"/></svg></button>
+      <button id="audio" aria-label="Zapnúť zvuk" title="Zvuk a hudba (M)" aria-pressed="false"><svg><use href="#mute"/></svg><span id="audioLabel"></span></button>
+      <button id="help" aria-label="Ako hrať" data-en-label="How to play" title="Ako hrať (H)" data-en-title="How to play (H)">?</button>
+      <button id="stop" aria-label="Pauza" data-en-label="Pause" title="Pauza (P)" data-en-title="Pause (P)" hidden><svg><use href="#pause"/></svg></button>
     </div>
   </header>
   <main id="menu">
@@ -50,32 +51,32 @@
       <div class="row">
         <h2 id="route"></h2>
         <div class="arrows">
-          <button id="prev" aria-label="Predošlá trať"><svg><use href="#left"/></svg></button>
-          <button id="next" aria-label="Ďalšia trať"><svg><use href="#right"/></svg></button>
+          <button id="prev" aria-label="Predošlá trať" data-en-label="Previous course"><svg><use href="#left"/></svg></button>
+          <button id="next" aria-label="Ďalšia trať" data-en-label="Next course"><svg><use href="#right"/></svg></button>
         </div>
       </div>
       <div class="meta"><span id="length"></span><i></i><span id="best"></span><span id="medal"></span></div>
     </div>
-    <button class="primary" id="start">JAZDIŤ <svg><use href="#go"/></svg></button>
+    <button class="primary" id="start" data-en="RIDE ">JAZDIŤ <svg><use href="#go"/></svg></button>
     <div class="more">
-      <button id="openGarage"><svg><use href="#jacket"/></svg>Garáž <kbd>G</kbd></button>
-      <button id="openGoals" title="Výzvy (V)"><svg><use href="#flag"/></svg>Výzvy <span id="goalTotal"></span></button>
+      <button id="openGarage" data-en="Garage "><svg><use href="#jacket"/></svg>Garáž <kbd>G</kbd></button>
+      <button id="openGoals" data-en="Challenges " title="Výzvy (V)" data-en-title="Challenges (V)"><svg><use href="#flag"/></svg>Výzvy <span id="goalTotal"></span></button>
     </div>
     <div id="fastest"></div>
   </main>
   <aside id="garage" hidden>
-    <small>FROSTLINE &nbsp; / &nbsp; VÝBAVA</small>
-    <h2>Garáž</h2>
+    <small data-en="FROSTLINE &nbsp; / &nbsp; GEAR">FROSTLINE &nbsp; / &nbsp; VÝBAVA</small>
+    <h2 data-en="Garage">Garáž</h2>
     <div id="options"></div>
     <div id="equipInfo"></div>
-    <button class="primary" id="equip">Použiť výbavu</button>
-    <button class="secondary" id="cancelEquip">Späť bez zmeny</button>
+    <button class="primary" id="equip" data-en="Equip gear">Použiť výbavu</button>
+    <button class="secondary" id="cancelEquip" data-en="Cancel">Späť bez zmeny</button>
   </aside>
-  <button id="rotateLook" hidden><svg><use href="#rotate"/></svg>Otočiť</button>
-  <footer id="hints"><span><kbd>←</kbd> <kbd>→</kbd> Výber trate</span><span><kbd>ENTER</kbd> Štart</span><span><kbd>H</kbd> Ako hrať</span></footer>
-  <div id="restartHold" role="status" hidden>Drž R na reštart · 3 s<span></span></div>
+  <button id="rotateLook" data-en="Rotate" hidden><svg><use href="#rotate"/></svg>Otočiť</button>
+  <footer id="hints"><span data-en=" Choose course"><kbd>←</kbd> <kbd>→</kbd> Výber trate</span><span data-en=" Start"><kbd>ENTER</kbd> Štart</span><span data-en=" How to play"><kbd>H</kbd> Ako hrať</span></footer>
+  <div id="restartHold" data-en="Hold R to restart · 3 s" role="status" hidden>Drž R na reštart · 3 s<span></span></div>
   <div id="hud" hidden>
-    <div class="points"><small>SKÓRE</small><strong id="score"></strong><div><svg><use href="#gem"/></svg><span id="gems"></span> <svg class="ringIcon"><use href="#ring"/></svg> <span id="rings"></span> <b id="combo"></b></div></div>
+    <div class="points"><small data-en="SCORE">SKÓRE</small><strong id="score"></strong><div><svg><use href="#gem"/></svg><span id="gems"></span> <svg class="ringIcon"><use href="#ring"/></svg> <span id="rings"></span> <b id="combo"></b></div></div>
     <div id="reward"></div>
     <div class="progress"><div><span id="runName"></span><span id="remaining"></span></div><div class="bar"><div id="fill"></div></div></div>
     <div id="split" hidden></div>
@@ -88,7 +89,7 @@
         </svg>
         <b id="grabName"></b><i id="grabFill"></i>
       </div>
-      <span id="jumpLabel">SKOK</span>
+      <span id="jumpLabel"></span>
       <strong id="height"></strong><small>m</small>
       <strong id="airtime"></strong><small>s</small>
     </div>
@@ -103,8 +104,8 @@
       <div class="railPath"><i id="railFill"></i></div>
     </div>
     <div id="tip"></div>
-    <div id="mobile" role="group" aria-label="Dotykové ovládanie">
-      <div id="stick" role="group" aria-label="Páčka na zatáčanie, zrýchlenie hore a brzdenie dole">
+    <div id="mobile" role="group" aria-label="Dotykové ovládanie" data-en-label="Touch controls">
+      <div id="stick" role="group" aria-label="Páčka na zatáčanie, zrýchlenie hore a brzdenie dole" data-en-label="Steer with the stick, push up to accelerate or down to brake">
         <svg id="stickFace" viewBox="0 0 132 132" aria-hidden="true">
           <circle cx="66" cy="66" r="44" stroke-dasharray="1 6" opacity=".45"/>
           <path d="m16 59-7 7 7 7m100-14 7 7-7 7"/>
@@ -113,12 +114,12 @@
         </svg>
         <div id="stickCap"></div>
       </div>
-      <div id="actions" role="group" aria-label="Skok a triky">
-        <button data-key="KeyQ" aria-label="Otočka doľava"><svg><use href="#roll"/></svg>360°</button>
-        <button data-key="KeyF" aria-label="Salto"><svg><use href="#flip"/></svg>SALTO</button>
-        <button data-key="KeyE" aria-label="Otočka doprava"><svg><use href="#roll"/></svg>360°</button>
-        <button data-key="KeyX" aria-label="Chytiť dosku"><svg><use href="#glove"/></svg>GRAB</button>
-        <button data-key="Space" aria-label="Skok"><svg><use href="#pop"/></svg>SKOK</button>
+      <div id="actions" role="group" aria-label="Skok a triky" data-en-label="Jump and tricks">
+        <button data-key="KeyQ" aria-label="Otočka doľava" data-en-label="Spin left"><svg><use href="#roll"/></svg>360°</button>
+        <button data-key="KeyF" data-en="FLIP" aria-label="Salto" data-en-label="Flip"><svg><use href="#flip"/></svg>SALTO</button>
+        <button data-key="KeyE" aria-label="Otočka doprava" data-en-label="Spin right"><svg><use href="#roll"/></svg>360°</button>
+        <button data-key="KeyX" aria-label="Chytiť dosku" data-en-label="Grab the board"><svg><use href="#glove"/></svg>GRAB</button>
+        <button data-key="Space" data-en="JUMP" aria-label="Skok" data-en-label="Jump"><svg><use href="#pop"/></svg>SKOK</button>
       </div>
     </div>
   </div>
@@ -129,14 +130,15 @@
       <div id="content"></div>
       <button class="primary" id="ok"></button>
       <div id="rideOptions">
-        <button class="secondary" id="restart">Odznova</button>
-        <button class="secondary" id="rideHelp">Ovládanie</button>
+        <button class="secondary" id="restart" data-en="Restart">Odznova</button>
+        <button class="secondary" id="rideHelp" data-en="Controls">Ovládanie</button>
       </div>
-      <button class="secondary" id="back">Späť na výber trate</button>
+      <button class="secondary" id="back" data-en="Back to course selection">Späť na výber trate</button>
     </section>
   </div>
-  <div id="error" hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
+  <div id="error" data-en="This game needs WebGL. Open index.html in Chrome with hardware acceleration enabled." hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
   <script src="vendor/three.min.js"></script>
+  <script src="language.js"></script>
   <script src="mountain.js"></script>
   <script src="trails.js"></script>
   <script src="horizons.js"></script>

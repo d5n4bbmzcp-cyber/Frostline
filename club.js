@@ -84,32 +84,33 @@ function completeChallenges(r){
   const after=countStars(club.best), unlocks=[];
   [OUTFITS,BOARDS].forEach((items,i)=>items.forEach((v,j)=>{
     const price=requirements[i][j];
-    if(price>before&&price<=after)unlocks.push(v.name);
+    if(price>before&&price<=after)unlocks.push(labelFor(v.name));
   }));
   if(winners.length===0)return '';
-  return '<p class="won">★ &nbsp; Splnené výzvy &nbsp; +'+winners.length+
-    (unlocks.length?'<br>Odomknutá výbava · '+unlocks.join(', '):'')+'</p>';
+  return '<p class="won">★ &nbsp; '+tr('Splnené výzvy','Challenges completed')+' &nbsp; +'+winners.length+
+    (unlocks.length?'<br>'+tr('Odomknutá výbava · ','Gear unlocked · ')+unlocks.join(', '):'')+'</p>';
 }
 function courseLabel(){
   const digits=n=>String(n).padStart(2,'0');
-  return 'TRAŤ '+digits(course+1)+' / '+digits(courses.length);
+  return tr('TRAŤ ','COURSE ')+digits(course+1)+' / '+digits(courses.length);
 }
 function showGoals(){
   const rows=challenges[course], values=club.best[course];
   const cards=rows.map(([name,goal],i)=>{
     const done=values[i]>=goal;
     const value=done?symbol('check'):num(values[i])+' / '+num(goal);
-    return '<div class="task '+(done?'done':'')+'"><span>'+name+'</span><b>'+value+'</b></div>';
+    return '<div class="task '+(done?'done':'')+'"><span>'+labelFor(name)+'</span><b>'+value+'</b></div>';
   }).join('');
   const n=countStars(club.best);
   const next=nextReward(n);
-  dialog('goals','★  '+n+' / '+challengeTotal+'  ·  VÝZVY',courses[course].name,
-    '<div class="pages"><button aria-label="Predošlá trať" id="prevGoals">'+symbol('left')+'</button>'+
+  dialog('goals','★  '+n+' / '+challengeTotal+tr('  ·  VÝZVY','  ·  CHALLENGES'),labelFor(courses[course].name),
+    '<div class="pages"><button aria-label="'+tr('Predošlá trať','Previous course')+'" id="prevGoals">'+symbol('left')+'</button>'+
     courseLabel()+
-    '<button aria-label="Ďalšia trať" id="nextGoals">'+symbol('right')+'</button></div>'+
-    cards+'<p>Každú úlohu splň v jednej jazde. Výsledok sa uloží v cieli.</p>'+
-    '<p class="prize">'+(next?'Ďalšia odmena &nbsp; · &nbsp; '+next:'Všetka výbava je odomknutá!')+'</p>',
-    'Jazdiť na tejto trati');
+    '<button aria-label="'+tr('Ďalšia trať','Next course')+'" id="nextGoals">'+symbol('right')+'</button></div>'+
+    cards+'<p>'+tr('Každú úlohu splň v jednej jazde. Výsledok sa uloží v cieli.',
+      'Complete each challenge in a single run. Progress is saved at the finish line.')+'</p>'+
+    '<p class="prize">'+(next?tr('Ďalšia odmena &nbsp; · &nbsp; ','Next reward &nbsp; · &nbsp; ')+next:tr('Všetka výbava je odomknutá!','All gear unlocked!'))+'</p>',
+    tr('Jazdiť na tejto trati','Ride this course'));
   $('prevGoals').onclick=()=>cycleGoals(-1);
   $('nextGoals').onclick=()=>cycleGoals(1);
 }
@@ -121,28 +122,31 @@ function nextReward(n){
   let next=Infinity,label='';
   [OUTFITS,BOARDS].forEach((items,i)=>items.forEach((v,j)=>{
     const price=requirements[i][j];
-    if(price>n&&price<next){label=(i?'Doska ':'Odev ')+v.name+' za '+price+' ★';next=price}
+    if(price>n&&price<next){
+      label=(i?tr('Doska ','Board '):tr('Odev ','Outfit '))+labelFor(v.name)+tr(' za ',' for ')+price+' ★';
+      next=price;
+    }
   }));
   return label;
 }
 function bestTime(s){
   const hundredths=Math.round(s*100);
   return Math.floor(hundredths/6000)+':'+String(Math.floor(hundredths/100)%60).padStart(2,'0')+
-    ','+String(hundredths%100).padStart(2,'0');
+    tr(',','.')+String(hundredths%100).padStart(2,'0');
 }
 function updateClub(){
   const best=ghost.best(course);
   $('goalTotal').textContent=countStars(club.best)+'/'+challengeTotal;
-  $('fastest').textContent=best?'Najlepší čas  '+bestTime(best)+'    ·    Duch '+(club.showGhost?'zapnutý':'vypnutý'):'';
+  $('fastest').textContent=best?tr('Najlepší čas  ','Best time  ')+bestTime(best)+tr('    ·    Duch ','    ·    Ghost ')+(club.showGhost?tr('zapnutý','on'):tr('vypnutý','off')):'';
   const btn=$('ghostToggle');
   btn.setAttribute('aria-pressed',String(club.showGhost));
-  btn.title='Duch najrýchlejšej jazdy (T) • '+(club.showGhost?'zapnutý':'vypnutý');
+  btn.title=tr('Duch najrýchlejšej jazdy (T) • ','Fastest run ghost (T) • ')+(club.showGhost?tr('zapnutý','on'):tr('vypnutý','off'));
 }
 function toggleGhost(){
   club.showGhost=!club.showGhost;
   updateClub();saveClub();$('ghostToggle').blur();
   tone(club.showGhost?720:415,.14);
-  if(mode==='ride')say(!club.showGhost?'DUCH VYPNUTÝ':ghost.best(course)?'DUCH ZAPNUTÝ':'DOKONČ PRVÚ JAZDU',.85);
+  if(mode==='ride')say(!club.showGhost?tr('DUCH VYPNUTÝ','GHOST OFF'):ghost.best(course)?tr('DUCH ZAPNUTÝ','GHOST ON'):tr('DOKONČ PRVÚ JAZDU','FINISH YOUR FIRST RUN'),.85);
 }
 function updateSplit(r){
   const label=$('split');
@@ -151,14 +155,14 @@ function updateSplit(r){
   if(label.hidden)return;
   label.classList.toggle('ahead',delta<-.005);
   const sign=Math.abs(delta)<.005?'':delta<0?'−':'+';
-  label.textContent='Duch   '+sign+Math.abs(delta).toFixed(2).replace('.',',')+' s';
+  label.textContent=tr('Duch   ','Ghost   ')+sign+decimal(Math.abs(delta),2)+' s';
 }
 
 function pauseTasks(r){
-  return '<p class="subhead">VÝZVY V TEJTO JAZDE</p>'+challenges[course].map(([label,goal,measure,progress])=>{
+  return '<p class="subhead">'+tr('VÝZVY V TEJTO JAZDE','RUN CHALLENGES')+'</p>'+challenges[course].map(([label,goal,measure,progress])=>{
     const value=measure(r);
     const count=progress?progress(r):num(Math.min(goal,value))+' / '+num(goal);
-    return '<div class="task"><span>'+label+'</span><b>'+count+'</b></div>';
+    return '<div class="task"><span>'+labelFor(label)+'</span><b>'+count+'</b></div>';
   }).join('');
 }
 let selection=[0,0],focusedItem=0,rotation=0,rotationGoal=0;
@@ -172,18 +176,18 @@ function showEquipment(){
   $('options').innerHTML=[OUTFITS,BOARDS].map((items,i)=>{
     const swatches=items.map(({name,colors},j)=>{
       const locked=requirements[i][j]>stars;
-      const title=name+(locked?' • '+requirements[i][j]+' ★':'');
+      const title=labelFor(name)+(locked?' • '+requirements[i][j]+' ★':'');
       const bg='linear-gradient(120deg,'+colors[0]+' 49%,'+colors[1]+' 50% 77%,'+colors[2]+' 78%)';
       return '<button data-line="'+i+'" data-item="'+j+'" class="swatch" aria-label="'+title+
         '" title="'+title+'" aria-pressed="'+(selection[i]===j)+'" style="background:'+bg+'">'+
         (locked?symbol('lock'):selection[i]===j?symbol('check'):'')+'</button>';
     }).join('');
     return '<div class="kit '+(i===focusedItem?'current':'')+'"><div class="kitName"><span>'+
-      (i?'DOSKA':'OBLEČENIE')+'</span><b>'+items[selection[i]].name+'</b></div><div class="swatches">'+swatches+'</div></div>';
+      (i?tr('DOSKA','BOARD'):tr('OBLEČENIE','OUTFIT'))+'</span><b>'+labelFor(items[selection[i]].name)+'</b></div><div class="swatches">'+swatches+'</div></div>';
   }).join('');
   const need=Math.max(...selection.map((v,i)=>requirements[i][v]));
-  $('equipInfo').textContent=need>stars?'Ukážka  ·  Potrebuješ '+need+' ★, máš '+stars+' ★':'★  '+stars+'/'+challengeTotal+'   ·   Ďalšiu výbavu získaš vo výzvach';
-  if(stars>=8)$('equipInfo').textContent='★  '+stars+'/'+challengeTotal+'   ·   Všetka výbava je odomknutá';
+  $('equipInfo').textContent=need>stars?tr('Ukážka  ·  Potrebuješ ','Preview  ·  You need ')+need+tr(' ★, máš ',' ★, you have ')+stars+' ★':'★  '+stars+'/'+challengeTotal+tr('   ·   Ďalšiu výbavu získaš vo výzvach','   ·   Complete challenges to unlock gear');
+  if(stars>=8)$('equipInfo').textContent='★  '+stars+'/'+challengeTotal+tr('   ·   Všetka výbava je odomknutá','   ·   All gear unlocked');
   $('equip').disabled=need>stars;
   for(const btn of document.querySelectorAll('.swatch')){
     btn.onclick=()=>chooseKit(Number(btn.dataset.line),Number(btn.dataset.item));

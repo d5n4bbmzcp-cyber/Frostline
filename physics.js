@@ -108,7 +108,7 @@ function launch(r,vertical,fromRamp){
   r.latePop=(fromRamp&&!r.pop) ? .1 : 0;
   if(fromRamp||vertical-r.grade*r.vd>3)snowSound('jump',fromRamp?1:.72);
   if(fromRamp){
-    if(r.pop>.68)say('SUPER ODRAZ',.43);
+    if(r.pop>.68)say(tr('SUPER ODRAZ','GREAT POP'),.43);
   }
   r.pop=0;
 }
@@ -141,7 +141,7 @@ function fly(r,input,dt){
   r.boardYaw=ease(r.boardYaw,Math.atan2(r.dx,r.vd)+.14*input.turn,4,dt);
   if(r.latePop>0&&r.buffer>0){
     r.vy+=1.75*(.6+4*r.latePop);r.latePop=0;r.buffer=0;
-    say('SUPER ODRAZ',.58);tone(325,.16);
+    say(tr('SUPER ODRAZ','GREAT POP'),.58);tone(325,.16);
   }
   r.latePop=Math.max(0,r.latePop-dt);
   advanceHeight(r,dt);
