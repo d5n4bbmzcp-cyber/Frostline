@@ -63,7 +63,6 @@ function endlessBlock(index){
   return events;
 }
 
-let endlessSelected=false,previousCourse=0;
 const endlessKey='frostline.endless.v1',endlessName=()=>tr('Nekonečná jazda','Endless Ride');
 let endlessBest=0;
 try{
@@ -71,12 +70,6 @@ try{
   if(Number.isSafeInteger(best)&&best>0)endlessBest=best;
 }catch{}
 
-function chooseEndless(){
-  if(mode!=='menu'||endlessSelected)return;
-  previousCourse=course;
-  endlessSelected=true;escapeSelected=false;
-  menu(0);
-}
 function endlessMenu(){
   $('brandText').textContent='SNOWBOARD   /   ENDLESS RIDE';
   $('routeNo').textContent=tr('BEZ CIEĽA','NO FINISH');

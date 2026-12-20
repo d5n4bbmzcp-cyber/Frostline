@@ -126,14 +126,18 @@ function railDisplay(r){
   if(!e)return;
   const remaining=e.end-r.d;
   const green=remaining<=RAIL.zone;
-  panel.style.setProperty('--zone',100*(1-RAIL.zone/(e.end-e.d))+'%');
+  const span=e.end-e.d;
+  if(panel.dataset.span!==String(span)){
+    panel.dataset.span=span;
+    panel.style.setProperty('--zone',100*(1-RAIL.zone/span)+'%');
+  }
   const slide=Math.max(0,r.d-r.slideStart);
   panel.classList.toggle('green',green);
   panel.classList.toggle('risk',Math.abs(r.balance)>.7);
-  $('railLabel').textContent=green?tr('ODRAZ TERAZ','JUMP NOW'):Math.abs(r.balance)>.7?
-    (r.balance>0?tr('← DOĽAVA','← LEFT'):tr('DOPRAVA →','RIGHT →')):tr('ROVNOVÁHA','BALANCE');
-  $('railLength').textContent=Math.floor(slide)+' m';
+  hudText('railLabel',green?tr('ODRAZ TERAZ','JUMP NOW'):Math.abs(r.balance)>.7?
+    (r.balance>0?tr('← DOĽAVA','← LEFT'):tr('DOPRAVA →','RIGHT →')):tr('ROVNOVÁHA','BALANCE'));
+  hudText('railLength',Math.floor(slide)+' m');
   $('railNeedle').style.left=(50+r.balance*49)+'%';
   $('railFill').style.width=100*clamp((r.d-e.d)/(e.end-e.d),0,1)+'%';
-  $('railKey').textContent=green?tr('SKOK','JUMP'):'←  →';
+  hudText('railKey',green?tr('SKOK','JUMP'):'←  →');
 }

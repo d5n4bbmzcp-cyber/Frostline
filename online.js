@@ -93,7 +93,7 @@
     if(context){context.loaded=false;context.profileReady=false;context.best=undefined}
     $('riderRows').replaceChildren();
     for(const id of ['riderLevel','riderXP','xpNext','riderRecords','riderMedals','onlineTarget'])$(id).textContent='';
-    $('onlineTarget').hidden=true;
+    $('onlineTarget').hidden=$('raceHint').hidden=true;
     list.replaceChildren();
     $('onlineEmpty').hidden=submit.hidden=true;
     canSubmit=false;
@@ -113,6 +113,30 @@
     const gap=Math.abs(rival.data().value-best)+1;
     target.textContent=tr('Predbehni ','Beat ')+alias(rival.id)+'  ·  '+
       (board.escape?'−'+decimal(gap/1000,3)+' s':'+'+num(gap)+tr(' b.',' pts'));
+  }
+
+  // Po štarte potrebujeme len prezývku a výsledok z otvorenej tabuľky.
+  // Pri odvete platí rovnaký cieľ, aj keď je sieť už nedostupná.
+  function raceTarget(name,value,escape){
+    const target=display({escape},value);
+    return {
+      stats:()=>statRow(name,target),
+      hud(r){
+        const left=escape?Math.ceil((value-Math.round(r.seconds*1000))/100):value-r.score;
+        if(r.rivalLeft===left)return;
+        r.rivalLeft=left;
+        const label=escape?(left<=0?tr('Čas vypršal','Time up'):decimal(left/10,1)+' s'):
+          left<0?tr('Cieľ splnený','Target beaten'):'+'+num(left+1)+tr(' b.',' pts');
+        hudText('runName',tr('Súper · ','Rival · ')+label);
+      },
+      result(r){
+        if(escape&&r.avalanche.result!=='escaped')return this.stats();
+        const delta=escape?value-Math.round(r.seconds*1000):r.score-value;
+        const gap=escape?decimal(Math.abs(delta)/1000,3)+' s':num(Math.abs(delta))+tr(' b.',' pts');
+        const text=delta===0?tr('Remíza','Tie'):delta>0?tr('Výhra o ','Won by ')+gap:tr('Strata ','Behind by ')+gap;
+        return this.stats()+'<p class="raceResult'+(delta>0?' won':'')+'">'+text+'</p>';
+      }
+    };
   }
 
   // Profil zostavíme len na požiadanie z vlastných výsledkov. Opakované
@@ -162,19 +186,33 @@
     const entries=F.collection(db,'boards',board.id,'entries');
     const top=F.query(entries,F.orderBy('value',board.escape?'asc':'desc'),F.limit(10));
     const [results,mine]=await Promise.all([F.getDocs(top),F.getDoc(F.doc(entries,user.uid))]);
-    if(context!==board)return;
+    if(context!==board||auth.currentUser?.uid!==user.uid)return;
     const best=mine.data()?.value;
     board.best=best;board.loaded=true;board.profileReady=false;
     showTarget(board,results.docs,user.uid,best);
     own.textContent=mine.exists()?display(board,best):'—';
     list.replaceChildren();
+    $('raceHint').hidden=mode!=='menu'||results.empty;
     results.docs.forEach((doc,i)=>{
       const row=document.createElement('li');
+      const name=alias(doc.id),score=doc.data().value;
       if(doc.id===user.uid)row.setAttribute('aria-current','true');
-      for(const value of [i+1,alias(doc.id),display(board,doc.data().value)]){
+      for(const value of [i+1,name,display(board,score)]){
         const cell=document.createElement('span');
         cell.textContent=value;
         row.append(cell);
+      }
+      if(mode==='menu'&&Number.isSafeInteger(score)&&score>0){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=tr('Štart','Race');
+        button.setAttribute('aria-label',tr('Prekonať rekord ','Race the record of ')+name+' · '+display(board,score));
+        button.onclick=()=>{
+          if(!panel.open||context!==board||mode!=='menu'||lost||!board.loaded)return;
+          rival=raceTarget(name,score,board.escape);
+          panel.close();start();
+        };
+        row.append(button);
       }
       list.append(row);
     });
@@ -233,7 +271,7 @@
     await pending;
   }
   function open(){
-    if(panel.open||lost||!['menu','finish'].includes(mode))return;
+    if(panel.open||lost||!['menu','finish'].includes(mode)||!['free','escape'].includes(rideId))return;
     cancelRestart();keys.clear();
     const escape=escapeSelected;
     const value=mode==='finish'?(escape?Math.round(run.seconds*1000):run.score):0;

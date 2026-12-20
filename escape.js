@@ -1,7 +1,6 @@
 'use strict';
 
 // Únik je samostatný pokus. Nezapisuje postup, body ani ducha do voľnej jazdy.
-let escapeSelected=false;
 const escapeKey=id=>'frostline.escape.v1.'+id;
 const escapeRecords=courses.map((c,id)=>{
   try{
@@ -14,34 +13,6 @@ const escapeRecords=courses.map((c,id)=>{
 const escapeName=()=>tr('Únik pred lavínou','Avalanche Escape');
 const escapeGap=42;
 
-function chooseRide(escape){
-  if(mode!=='menu')return;
-  escapeSelected=escape;
-  if(endlessSelected){
-    endlessSelected=false;
-    menu(previousCourse);return;
-  }
-  updateMenuLabels();
-}
-function updateRideChoice(){
-  const special=escapeSelected||endlessSelected;
-  $('hints').firstElementChild.hidden=endlessSelected;
-  $('courseArrows').hidden=$('onlineToggle').hidden=endlessSelected;
-  $('menu').classList.toggle('endless',endlessSelected);
-  $('endlessRide').setAttribute('aria-pressed',String(endlessSelected));
-  $('freeRide').setAttribute('aria-pressed',String(!special));
-  $('escapeRide').setAttribute('aria-pressed',String(escapeSelected));
-  $('menu').classList.toggle('escape',escapeSelected);
-  $('brandText').textContent=escapeSelected?'SNOWBOARD   /   '+escapeName().toUpperCase():'SNOWBOARD   /   FREESTYLE';
-  $('ghostToggle').hidden=$('openGoals').hidden=special;
-  $('escapeInfo').hidden=!special;
-  if(endlessSelected){endlessMenu();return}
-  if(!escapeSelected)return;
-  const best=escapeRecords[course];
-  $('medal').textContent='';
-  $('best').textContent=escapeRecordText(best);
-  $('fastest').textContent=tr('Náskok 42 m   ·   Ujdi až do cieľa','42 m head start   ·   Reach the finish');
-}
 function escapeRecordText(best){
   if(!best)return tr('Prvý pokus','First attempt');
   if(best.meters===courses[course].length)return tr('Najlepší čas ','Best time ')+bestTime(best.seconds);
@@ -58,11 +29,6 @@ function escapeGuide(){
       'Watch your lead in meters. When the warning turns orange, aim for a ring or use adrenaline.')+'</p>'+
     '<p>'+tr('Počíta sa najdlhší únik na každej trati. Po prvom dojazde rozhoduje najlepší čas. Výzvy a rekordy voľnej jazdy zostanú samostatné.',
       'Each course tracks your furthest escape. Once you finish, beat your best time. Freestyle challenges and records stay separate.')+'</p>';
-}
-function showEscapeInfo(){
-  pausedFrom='menu';
-  dialog('help',labelFor(courses[course].name),endlessSelected?endlessName():escapeName(),
-    endlessSelected?endlessGuide():escapeGuide(),tr('Rozumiem','Got it'));
 }
 function beginEscape(r){
   r.avalanche={time:0,gap:escapeGap,front:-escapeGap,result:'',pressure:0,pulse:0};
@@ -116,10 +82,11 @@ function finishEscape(r){
   }
   dialog('finish',escapeName()+'  /  '+labelFor(courses[course].name),
     win?tr('Unikol si!','You escaped!'):tr('Lavína ťa dobehla','Caught!'),
+    (rival?rival.result(r):'')+
     escapeStats(r)+statRow(tr('Pády','Crashes'),r.falls)+statRow(tr('Skóre','Score'),num(r.score))+
     '<p class="won">'+(improved?tr('Nový rekord  ·  ','New record  ·  '):'')+escapeRecordText(escapeRecords[course])+'</p>'+
     (saved?'':'<p>'+tr('Rekord platí len do zatvorenia hry.','Record saved for this session only.')+'</p>'),
-    tr('Skúsiť znova','Try again'));
+    rival?tr('Odveta','Rematch'):tr('Skúsiť znova','Try again'));
   if(win)[392,494,587,784].forEach((f,i)=>tone(f,.38,.12*i));
   else{snowSound('fall');tone(147,.45,0,'triangle');tone(98,.58,.17,'triangle')}
 }

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="mobile.css">
   <link rel="stylesheet" href="online.css">
+  <link rel="stylesheet" href="rides.css">
 </head>
 <body>
   <canvas id="sky"></canvas>
@@ -20,6 +21,7 @@
       <path d="m2 19 10-15 5 7m-11 2 5-1 2 2 3-4m-13 9h12m4 0h8a3.5 3.5 0 1 0-3.5-5 4 4 0 1 0-7.5 3"/>
       <circle cx="21" cy="5" r="1.6"/><path d="m27 6 2 2"/>
     </symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.8 12.5C-1 7 6.4 0 12 6c5.6-6 13 1 8.2 6.5Z"/><path d="M4 12h5l2-3 2 6 2-3h5"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
     <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
     <symbol id="left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
@@ -58,6 +60,7 @@
       <button id="freeRide" aria-pressed="true"><svg aria-hidden="true"><use href="#peaks"/></svg>Freestyle</button>
       <button id="escapeRide" aria-pressed="false" data-en="Avalanche" title="Únik pred lavínou (L)" data-en-title="Avalanche Escape (L)"><svg aria-hidden="true"><use href="#slideSnow"/></svg>Lavína</button>
       <button id="endlessRide" aria-pressed="false" data-en="Endless" title="Nekonečná jazda (N)" data-en-title="Endless Ride (N)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C9 8 8 7 6 7a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></svg>Nonstop</button>
+      <button id="modePicker" aria-haspopup="dialog" aria-label="Všetky režimy" data-en-label="All modes" title="Všetky režimy (B)" data-en-title="All modes (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
     </div>
     <div class="select">
       <div class="caption"><b id="routeNo"></b><span id="level"></span></div>
@@ -158,6 +161,13 @@
     </section>
   </div>
   <div id="error" data-en="This game needs WebGL. Open index.html in Chrome with hardware acceleration enabled." hidden>Hra potrebuje WebGL. Otvor index.html v Chrome so zapnutou hardvérovou akceleráciou.</div>
+  <dialog id="ridePanel" aria-labelledby="rideTitle">
+    <div class="rideHead">
+      <h2 id="rideTitle" data-en="Game modes">Herné režimy</h2>
+      <button id="rideClose" aria-label="Zavrieť" data-en-label="Close" autofocus><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="rideLibrary"></div>
+  </dialog>
   <dialog id="onlinePanel" aria-labelledby="onlineTitle" aria-describedby="onlineContext">
     <div class="onlineHead">
       <h2 id="onlineTitle" data-en="Leaderboard">Rebríček</h2>
@@ -216,6 +226,7 @@
             <button id="onlineRefresh" data-en="Refresh">Obnoviť</button>
           </div>
           <p id="onlineTarget" hidden></p>
+          <p id="raceHint" data-en="Race a saved result. Pick a rider to start." hidden>Jazdíš proti uloženému výsledku. Vyber jazdca a odštartuj.</p>
           <ol id="onlineList" role="list"></ol>
           <p id="onlineEmpty" data-en="No results yet. You can submit yours at the finish.">Zatiaľ bez výsledkov. Svoj môžeš odoslať v cieli.</p>
         </div>
@@ -261,6 +272,8 @@
   <script src="shortcut.js"></script>
   <script src="endless.js"></script>
   <script src="escape.js"></script>
+  <script src="park.js"></script>
+  <script src="rides.js"></script>
   <script src="game.js"></script>
   <script src="online.js"></script>
 </body>

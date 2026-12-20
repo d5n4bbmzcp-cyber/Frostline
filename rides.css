@@ -1,0 +1,56 @@
+/* Výber disciplín má vlastné okno, aby na mobile nezaberal miesto svahu. */
+#rideChoice{grid-template-columns:repeat(3,minmax(0,1fr)) 42px}
+#rideChoice #modePicker{background:#ffffff1a;color:white;border:1px solid #ffffff3d}
+#rideChoice #modePicker svg{display:block;width:21px;height:21px;stroke-width:2.5}
+#rideChoice #modePicker:hover{background:#ffffff35}
+#menu.challenge #start,#menu.challenge #modePicker{background:var(--tint);color:var(--navy)}
+#menu.challenge #start:hover{filter:brightness(1.09)}
+#menu.challenge .caption b{color:var(--tint)}
+#ridePanel{
+  --inset:max(12px,env(safe-area-inset-left),env(safe-area-inset-right));
+  color:white;background:#0a213c;
+  width:min(475px,100% - 2*var(--inset));max-width:none;max-height:92vh;
+  max-height:calc(100dvh - 2*max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom)));
+  margin:auto;border-radius:22px;border:1px solid #fff3;padding:0;
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  box-shadow:0 20px 70px #07163290;
+}
+#ridePanel::backdrop{background:#03163099;backdrop-filter:blur(6px)}
+.rideHead{
+  position:sticky;top:0;z-index:1;display:flex;align-items:center;
+  justify-content:space-between;padding:15px 20px;background:#102e4c;border-bottom:1px solid #ffffff24;
+}
+.rideHead h2{font-size:clamp(29px,7vw,39px)}
+#rideClose{width:39px;height:39px}
+#rideLibrary{display:grid;gap:7px;padding:13px}
+#rideLibrary button{
+  display:grid;grid-template-columns:38px 1fr 24px;gap:10px;
+  width:100%;height:auto;min-height:64px;padding:8px;
+  border-radius:11px;border:1px solid #afdbff30;background:#ffffff09;
+  font:14px/1.2 Barlow,sans-serif;color:#c5e0f7;text-align:left;scroll-margin-top:94px;
+}
+#rideLibrary button:hover,#rideLibrary button[aria-pressed=true]{border-color:var(--tint);background:#ffffff12}
+#rideLibrary span{width:100%}
+#rideLibrary b{display:block;color:white;text-transform:uppercase;font:23px/1 Rush;margin-bottom:4px}
+#rideLibrary svg{color:var(--tint);width:25px;height:25px}
+#rideLibrary button:first-child svg:first-child{stroke:none}
+#rideLibrary svg:last-child{width:19px}
+#rideLibrary button[aria-pressed=true] b{color:var(--tint)}
+@media(max-width:1100px){
+  #rideChoice button{font-size:13px}
+  #rideChoice button svg{display:none}
+}
+@media(min-aspect-ratio:11/10) and (max-width:820px),(max-width:385px){
+  #rideChoice{grid-template-columns:repeat(3,minmax(0,1fr)) 34px;gap:2px}
+  #rideChoice button{font-size:12px}
+}
+@media(max-height:500px){
+  .rideHead{padding:7px 15px}
+  .rideHead h2{font-size:28px}
+  #rideLibrary{gap:6px;padding:9px}
+}
+@media(min-width:625px) and (max-height:595px){
+  #ridePanel{width:min(740px,100% - 2*var(--inset))}
+  #rideLibrary{grid-template-columns:1fr 1fr}
+  #rideLibrary button{min-height:62px;font-size:13px;grid-template-columns:30px 1fr 16px}
+}

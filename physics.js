@@ -84,7 +84,12 @@ function rideSnow(r,c,input,dt){
   // Na ľade je hrana menej ostrá. Kolená pri prejazde jamou postupne
   // preberajú zaťaženie a na vrchole vlny sa zasa vystierajú.
   const grip=(c.grip??1)*(1-.21*r.skid-.24*r.soft)*(1-.52*r.ice-.16*r.deep)*Math.sqrt(load);
-  if(c.height||r.endless)r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86,10,dt);
+  if(c.height||r.endless){
+    // Pri priečnom oblúku v U-rampe sa kolená pod zaťažením pokrčia
+    // aj na pozdĺžne rovnom úseku. Pri návrate do stredu sa odľahčia.
+    const wall=Math.min(1,Math.abs(r.pipeRoll)*3)*Math.min(.38,r.dx*r.dx*.004);
+    r.terrainFlex=ease(r.terrainFlex,Math.max(0,load-1)*.86+wall,10,dt);
+  }
   const aim=r.edge*clamp(Math.atan2(17,r.speed),.38,.88);
   const turnLimit=(49+9*Math.abs(steer)+9*reversing)*grip/Math.max(12,r.speed);
   const omega=clamp((aim-theta)*8.55*grip,-turnLimit,turnLimit);

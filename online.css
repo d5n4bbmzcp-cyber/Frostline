@@ -83,6 +83,14 @@ body:not([data-mode=menu]) #onlineToggle{display:none}
 #onlineList li:nth-child(2)>:first-child{color:#d8eaff}
 #onlineList li:nth-child(3)>:first-child{color:#ffb573}
 #onlineList li[aria-current=true]{color:var(--lime);background:#d4ff4610}
+#raceHint{font-size:14px;margin:0 0 10px}
+#raceHint:not([hidden])+#onlineList li{grid-template-columns:22px minmax(0,1fr) auto auto}
+#onlineList button{padding:0 10px;background:#224669;color:#afefff;min-height:40px}
+#onlineList button:enabled:hover{background:#d4ff46;color:#0b213e;text-decoration:none}
+@media(max-width:390px){
+  #onlineList li{font-size:14px;gap:4px;padding-inline:0}
+  #onlineList button{font-size:13px;padding:0 6px}
+}
 @media(max-height:500px){
   .onlineHead{padding-block:8px;gap:0 8px}
   #onlineTitle{font-size:30px}

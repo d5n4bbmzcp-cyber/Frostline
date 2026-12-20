@@ -20,6 +20,10 @@ Prihlásení hráči vidia desať najlepších a svoj online rekord. Prezývka v
 
 **Môj profil** pod ikonou pohára ukazuje tvoje odoslané rekordy na všetkých deviatich tratiach. Za prvý výsledok v každom z 18 rebríčkov a za každú z 27 medailí vo Freestyle získaš 50 XP. Každých 250 XP postúpiš o úroveň, najvyššia je 10. Počítajú sa aj skoršie online výsledky. Opakovanie rovnakej jazdy bez zlepšenia XP nepridá. Karta **Top 10** ukáže rozdiel potrebný na predbehnutie ďalšieho jazdca. Ak si mimo desiatky, cieľom je predbehnúť desiateho.
 
+**Jazda proti súperovi z Top 10.** V hlavnom menu otvor pohár, prihlás sa a pri vybranom jazdcovi stlač **Štart**. Môžeš skúsiť prekonať aj vlastný záznam. Vo Freestyle vidíš, koľko bodov ti chýba na výhru. V Lavíne vidíš zostávajúci čas a musíš tiež uniknúť snehu. Pri rovnakom výsledku je to remíza. V cieli si pozri rozdiel a stlač **Odveta** pre rovnakú trať a cieľ. Návrat do menu výzvu ukončí.
+
+Jazdíš proti výsledku uloženému v okamihu načítania tabuľky. Súper nemusí byť pripojený. Jazda aj odveta fungujú aj pri výpadku siete. Odoslanie výsledku je stále na tebe.
+
 Pravidlá povoľujú pridanie a zlepšenie iba vlastného výsledku po overení e-mailu a kontrolujú jeho typ aj rozsah. Výsledok počíta prehliadač. Server neprehráva jazdu na overenie jej priebehu, preto ber rebríček ako priateľskú súťaž.
 
 ## Hra na telefóne
@@ -69,6 +73,16 @@ Pod logom vyber **Nonstop** (v angličtine **Endless**) alebo v menu stlač **N*
 - V hornej lište sleduj tri kosoštvorce života, číslo úseku a vzdialenosť. Po páde jeden život stratíš. Každá tretia brána je zelená a vráti jeden chýbajúci život. Po poslednom páde sa započíta vzdialenosť v okamihu pádu.
 - Rekord vzdialenosti sa ukladá lokálne pri prejazde bránou, pri odchode cez pauzu, reštarte a na konci jazdy. Výzvy, duch, ostatné rekordy aj online rebríčky zostanú oddelené. Na konci stlač **Enter** alebo **Skúsiť znova**. Prepnutie späť na Freestyle či Lavínu obnoví predtým vybranú trať.
 
+## Freestyle Park a Prežitie
+
+Vpravo od tlačidla **Nonstop** ťukni na **štyri štvorčeky** alebo v menu stlač **B**. V zozname piatich režimov vyber jazdu. Pravidlá vybraného režimu nájdeš pod vlajkou alebo cez **V**.
+
+- **Freestyle Park** otvoríš aj klávesom **K**. Na trati Nad oblakmi je osem skokov s kruhmi, desať zábradlí v ôsmich radoch a dve U-rampy. Modré šípky ukazujú skok, oranžové zábradlie. Pri rozvetvení si vyber jednu stopu.
+- V jednej jazde dopadni po triku vo vzduchu, dokonči celé zábradlie a vyjdi na stenu U-rampy nad tyrkysovú čiaru. Vráť sa do stredu, aby sa započítal wallride. Každú stenu môžeš bodovať raz. Za všetky tri značky dostaneš v cieli **3 000 bodov** navyše. Časový bonus tu nie je.
+- **Prežitie** môžeš hrať na všetkých deviatich tratiach. Máš jeden život. Prvý pád zastaví meranie vzdialenosti aj času. Šmyk po náraze ti metre navyše nepridá. Dokonči trať bez pádu a získaš plnú vzdialenosť.
+
+Park ukladá tvoje najvyššie skóre a Prežitie najväčšiu vzdialenosť na každej trati. Tieto rekordy ostávajú v prehliadači oddelene od online tabuliek, výziev, ducha a pôvodných rekordov.
+
 ## Prvá jazda
 
 1. Na precvičenie odrazov si šípkami vyber **Snehový chrám** (04). Stlač Enter a drž W. Prvú rampu máš priamo pred sebou.
@@ -92,9 +106,11 @@ Pod logom vyber **Nonstop** (v angličtine **Endless**) alebo v menu stlač **N*
 | X + W alebo X + ↑ | Nose Grab, úchop špičky |
 | X + S alebo X + ↓ | Tail Grab, úchop pätky |
 | T | Zobrazenie alebo skrytie ducha |
+| B v menu | Výber zo všetkých režimov |
+| K v menu | Freestyle Park |
 | L v menu | Freestyle alebo Únik pred lavínou |
 | N v menu | Nekonečná jazda |
-| V v menu | Výzvy vo Freestyle alebo pravidlá úniku |
+| V v menu | Výzvy vo Freestyle alebo pravidlá vybraného režimu |
 | G v menu | Garáž |
 | P alebo Esc | Pauza a pokračovanie |
 | H | Ovládanie |
@@ -202,10 +218,12 @@ Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači ce
 - `language.js` spravuje slovenčinu, angličtinu a formátovanie čísel.
 - `adrenaline.js` vyhodnocuje tesné prejazdy, nabíjanie adrenalínu a farebnú stopu.
 - `endless.js` generuje úseky Nekonečnej jazdy, sleduje životy, brány a vzdialenosť.
+- `rides.js` a `rides.css` spravujú výber režimu, pravidlá parku a Prežitia aj ich miestne rekordy.
+- `park.js` pripravuje skoky, zábradlia a značky v parku.
 - `escape.js` spravuje samostatný režim Únik pred lavínou a jeho rekordy.
 - `hazards.js` riadi padajúce stromy a balvany. `avalanche.js` počíta pohyb lavíny v Polárnej noci.
 - `surfaces.js` spája vzhľad ľadu a prašanu s priľnavosťou dosky.
-- `shortcut.js` a `halfpipe.js` vytvárajú skratku a U-rampu a vyhodnocujú prejazd.
+- `shortcut.js` a `halfpipe.js` vytvárajú skratku a U-rampy a vyhodnocujú prejazd.
 - `audio.js` vytvára pôvodnú hudbu v menu a zvuky jazdy priamo v prehliadači cez Web Audio.
 - `mountain.js` obsahuje parametre tratí, panorámy, lesy a pohyblivú lanovku.
 - `trails.js` určuje profil a rozloženie nových tratí. `horizons.js` kreslí ich panorámy a `scenery.js` vytvára priestorové kulisy.
