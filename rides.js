@@ -67,7 +67,11 @@ const rideTypes={
   park:{name:()=> 'Freestyle Park',fixed:6,color:'#ffaccf',icon:'pop',rules:parkRide,
     hint:()=>tr('Skoky, zábradlia a dve U-rampy','Jumps, rails and two halfpipes')},
   survival:{name:()=>tr('Prežitie','Survival'),color:'#ff9c89',icon:'heart',rules:survivalRide,
-    hint:()=>tr('Jeden život. Ako ďaleko dôjdeš?','One life. How far can you go?')}
+    hint:()=>tr('Jeden život. Ako ďaleko dôjdeš?','One life. How far can you go?')},
+  time:{name:()=>tr('Na čas','Time Attack'),color:'#77ebff',icon:'timer',rules:timeRide,
+    hint:()=>tr('Vynechaná brána pridá 3 sekundy','Miss a gate, add 3 seconds')},
+  night:{name:()=>tr('Nočná jazda','Night Ride'),color:'#bdadff',icon:'moon',rules:nightRide,
+    hint:()=>tr('Kryštály zosilnia tvoju čelovku','Crystals power your headlamp')}
 };
 let rideId='free',challenge=null,previousCourse=0,escapeSelected=false,endlessSelected=false;
 const rideName=()=>rideTypes[rideId].name();

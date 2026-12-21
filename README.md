@@ -1,6 +1,6 @@
 # Frostline
 
-3D snowboardová hra pre jedného hráča. Preleť cez kruhy, skĺzni sa po zábradlí a kombinuj saltá s otočkami. Na deviatich tratiach ťa čaká 27 výziev a môžeš pretekať s duchom svojej najrýchlejšej jazdy.
+3D snowboardová hra pre jedného hráča. Preleť cez kruhy, skĺzni sa po zábradlí a kombinuj saltá s otočkami. Vyber si zo siedmich režimov a deviatich tratí. Vo Freestyle ťa čaká 27 výziev a preteky s duchom tvojej najrýchlejšej jazdy.
 
 **[Hrať v prehliadači na počítači alebo telefóne](https://d5n4bbmzcp-cyber.github.io/Frostline/)**
 
@@ -75,13 +75,30 @@ Pod logom vyber **Nonstop** (v angličtine **Endless**) alebo v menu stlač **N*
 
 ## Freestyle Park a Prežitie
 
-Vpravo od tlačidla **Nonstop** ťukni na **štyri štvorčeky** alebo v menu stlač **B**. V zozname piatich režimov vyber jazdu. Pravidlá vybraného režimu nájdeš pod vlajkou alebo cez **V**.
+Vpravo od tlačidla **Nonstop** ťukni na **štyri štvorčeky** alebo v menu stlač **B**. V zozname siedmich režimov vyber jazdu. Pravidlá vybraného režimu nájdeš pod vlajkou alebo cez **V**.
 
 - **Freestyle Park** otvoríš aj klávesom **K**. Na trati Nad oblakmi je osem skokov s kruhmi, desať zábradlí v ôsmich radoch a dve U-rampy. Modré šípky ukazujú skok, oranžové zábradlie. Pri rozvetvení si vyber jednu stopu.
 - V jednej jazde dopadni po triku vo vzduchu, dokonči celé zábradlie a vyjdi na stenu U-rampy nad tyrkysovú čiaru. Vráť sa do stredu, aby sa započítal wallride. Každú stenu môžeš bodovať raz. Za všetky tri značky dostaneš v cieli **3 000 bodov** navyše. Časový bonus tu nie je.
 - **Prežitie** môžeš hrať na všetkých deviatich tratiach. Máš jeden život. Prvý pád zastaví meranie vzdialenosti aj času. Šmyk po náraze ti metre navyše nepridá. Dokonči trať bez pádu a získaš plnú vzdialenosť.
 
 Park ukladá tvoje najvyššie skóre a Prežitie najväčšiu vzdialenosť na každej trati. Tieto rekordy ostávajú v prehliadači oddelene od online tabuliek, výziev, ducha a pôvodných rekordov.
+
+## Na čas · Time Attack
+
+V menu stlač **C** alebo pod ikonou štyroch štvorčekov vyber **Na čas**. Na Slnečnom sedle skús prvých osem brán. Na všetkých deviatich tratiach ich spolu nájdeš 100.
+
+- Šípka ukazuje, kam treba zatočiť. Keď dosku zarovnáš medzi vlajky, ukazovateľ zozelenie. Pri prejazde rozhoduje poloha v okamihu pretnutia čiary. Bránou môžeš aj preletieť.
+- Za vynechanú bránu sa k času pripočítajú **3 sekundy**. Čas vľavo hore už obsahuje všetky tresty. V pauze čas stojí. Najnižší výsledný čas na každej trati vyhráva.
+- Pri prvej jazde uvidíš po prejazde bránou medzičas. Pri ďalších pokusoch ukazuje **Δ** rozdiel oproti tvojej najlepšej jazde. Záporné číslo znamená náskok. V cieli rozbaľ **Medzičasy po bránach** a pozri si, kde si stratil čas.
+- Na Polárnej noci sa počas úniku pred lavínou presunie smer k bráne nad ukazovateľ prejdenej vzdialenosti.
+
+## Nočná jazda · Night Ride
+
+V menu stlač **J** alebo vyber **Nočná jazda**. Všetkých deväť tratí môžeš zjazdiť aj pod polárnou žiarou. Čelovka sleduje oblúky a svah pred doskou. Okraje zjazdovky spoznáš podľa odraziek. Pred ostrou zákrutou pribrzdi.
+
+- Zober kryštál alebo preleť kruhom a svetlo sa na **5 sekúnd** zosilní. Ďalší kryštál či kruh obnoví odpočet na päť sekúnd. Základné svetlo svieti stále.
+- Za každý celý meter prejdený so zosilneným svetlom dostaneš v cieli **2 body** navyše. Výsledkom je skóre z jazdy a svetelný bonus.
+- Časy, medzičasy aj nočné skóre sa ukladajú v prehliadači samostatne pre každú trať. Oba režimy fungujú offline a nemenia online rebríčky, výzvy ani záznamy ducha.
 
 ## Prvá jazda
 
@@ -108,6 +125,8 @@ Park ukladá tvoje najvyššie skóre a Prežitie najväčšiu vzdialenosť na k
 | T | Zobrazenie alebo skrytie ducha |
 | B v menu | Výber zo všetkých režimov |
 | K v menu | Freestyle Park |
+| C v menu | Na čas |
+| J v menu | Nočná jazda |
 | L v menu | Freestyle alebo Únik pred lavínou |
 | N v menu | Nekonečná jazda |
 | V v menu | Výzvy vo Freestyle alebo pravidlá vybraného režimu |
@@ -219,6 +238,8 @@ Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači ce
 - `adrenaline.js` vyhodnocuje tesné prejazdy, nabíjanie adrenalínu a farebnú stopu.
 - `endless.js` generuje úseky Nekonečnej jazdy, sleduje životy, brány a vzdialenosť.
 - `rides.js` a `rides.css` spravujú výber režimu, pravidlá parku a Prežitia aj ich miestne rekordy.
+- `time.js` rozmiestňuje kontrolné brány, meria prejazdy a porovnáva medzičasy s osobným rekordom.
+- `night.js` vykresľuje nočnú oblohu a svetlo čelovky a počíta svetelný bonus.
 - `park.js` pripravuje skoky, zábradlia a značky v parku.
 - `escape.js` spravuje samostatný režim Únik pred lavínou a jeho rekordy.
 - `hazards.js` riadi padajúce stromy a balvany. `avalanche.js` počíta pohyb lavíny v Polárnej noci.

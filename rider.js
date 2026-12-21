@@ -302,7 +302,7 @@ function makeRider(parent) {
     mesh.scale.y=v.length();
     mesh.quaternion.setFromUnitVectors(vertical,v.normalize());
   }
-  return {root,setStyle,pose(t,lean,air,angle,grab,crash,menu,duck,state){
+  return {root,head,setStyle,pose(t,lean,air,angle,grab,crash,menu,duck,state){
     const landing=menu?0:state.compress;
     const brake=menu?0:state.brake;
     const bounce=Math.sin(t*5)*(menu?.021:.008);

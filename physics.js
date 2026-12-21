@@ -48,7 +48,7 @@ function slope(id,d){
 function boardState(id){
   return {
     nextEvent:0,terrainFlex:0,d:0,x:0,y:hill(id,0),dx:0,vd:13,vy:0,speed:13,air:false,
-    lean:0,edge:0,brake:0,duck:0,skid:0,soft:0,skidSide:1,
+    lean:0,edge:0,brake:0,duck:0,skid:0,soft:0,skidSide:1,skidDirection:1,
     boardYaw:0,bank:0,grade:slope(id,0),pitch:Math.atan(slope(id,0)),
     ramp:null,pop:0,latePop:0,buffer:0,clearance:0,
     rail:null,balance:0,railQueued:false,railsDone:0,railMeters:0,
@@ -69,7 +69,12 @@ function rideSnow(r,c,input,dt){
   const edgeSpeed=steer===0?19:steer*r.edge<0?18:13;
   r.edge=ease(r.edge,steer,edgeSpeed,dt);
   r.brake=ease(r.brake,r.hit>0?0:Number(input.brake),10,dt);
-  if(steer&&r.brake<.25)r.skidSide=Math.sign(steer);
+  // Pri uvoľnení brzdy doska prejde na druhú hranu cez plochú sklznicu.
+  if(steer&&r.brake<.25)r.skidDirection=Math.sign(steer);
+  if(r.skidSide!==r.skidDirection){
+    r.skidSide=ease(r.skidSide,r.skidDirection,22,dt);
+    if(Math.abs(r.skidSide-r.skidDirection)<.001)r.skidSide=r.skidDirection;
+  }
   let theta=Math.atan2(r.dx,r.vd);
   const across=r.x-piste(course,r.d);
   surfaceContact(r,across);

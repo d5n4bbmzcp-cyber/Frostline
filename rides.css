@@ -49,8 +49,37 @@
   .rideHead h2{font-size:28px}
   #rideLibrary{gap:6px;padding:9px}
 }
-@media(min-width:625px) and (max-height:595px){
+@media(min-width:530px) and (max-height:620px){
   #ridePanel{width:min(740px,100% - 2*var(--inset))}
   #rideLibrary{grid-template-columns:1fr 1fr}
   #rideLibrary button{min-height:62px;font-size:13px;grid-template-columns:30px 1fr 16px}
 }
+
+/* V nízkom okne zostáva sedem možností dostupných bez prekrytia nadpisom. */
+@media(max-height:650px){
+  .rideHead{padding:7px 14px}
+  #rideLibrary{gap:5px;padding:8px}
+  #rideLibrary button{
+    grid-template-columns:26px minmax(0,1fr) 17px;gap:7px;
+    min-height:55px;padding:6px 8px;font-size:13px;
+  }
+  #rideLibrary b{font-size:20px;margin-bottom:3px}
+  #rideLibrary svg{width:21px;height:21px}
+}
+@media(min-width:530px) and (max-height:620px){
+  #rideLibrary button:first-child{grid-column:1/-1}
+}
+@media(min-width:530px) and (max-height:380px){
+  #rideLibrary button{min-height:49px;gap:5px;padding:4px 6px;font-size:12px}
+  #rideLibrary b{font-size:18px;margin-bottom:1px}
+  #rideLibrary button:first-child span{display:flex;align-items:center;gap:9px}
+}
+#raceDetails{margin:12px 0;color:#d4e7fc;font-size:15px}
+#raceDetails summary{color:#7feaff;cursor:pointer;padding:9px 0;touch-action:manipulation}
+#raceDetails summary:focus-visible{outline:2px solid white}
+#raceDetails table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#raceDetails th,#raceDetails td{text-align:right;font-weight:inherit;padding:5px 0;border-bottom:1px solid #fff2}
+#raceDetails th:first-child{text-align:left}
+#raceDetails .clean{color:var(--lime)}
+#raceDetails .late{color:#ffb49a}
+@media(max-width:370px),(max-height:430px){#raceDetails{font-size:13px}}

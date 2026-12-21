@@ -214,6 +214,9 @@ function pipe(parent,col,from,to,r1,r2=r1,sides=10) {
 }
 
 // Zoskupenie statických trojuholníkov obmedzí počet volaní WebGL aj v hustom lese.
+const terrainPaint=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+palette.set('terrain',terrainPaint);
+let batchPaint=terrainPaint;
 const triangleTint=new T.Color();
 class Batch {
   constructor(){this.xyz=[];this.rgb=[]}
@@ -228,7 +231,7 @@ class Batch {
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(this.xyz,3));
     geo.setAttribute('color',new T.Float32BufferAttribute(this.rgb,3));
-    const obj=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+    const obj=new T.Mesh(geo,batchPaint);
     parent.add(obj);return obj;
   }
   oval(x,y,z,a,b,col,lean=0){
@@ -456,6 +459,36 @@ function createSection(parent,id,s) {
   b.mesh(parent,id);
 }
 
+// Osem častí gondoly sa vždy hýbe spolu. Farby uložíme priamo ku
+// každému vrcholu a rovnakú geometriu použijeme pre všetky kabíny.
+let cabinModel;
+function makeCabin(){
+  const vertices=[],colors=[],indices=[],v=new T.Vector3(),tint=new T.Color();
+  function part(color,x,y,z,w,h,depth){
+    const first=vertices.length/3,positions=cube.attributes.position;
+    tint.set(color);
+    for(let i=0;i<positions.count;i++){
+      v.fromBufferAttribute(positions,i);
+      vertices.push(x+v.x*w,y+v.y*h,z+v.z*depth);
+      colors.push(tint.r,tint.g,tint.b);
+    }
+    for(const n of cube.index.array)indices.push(first+n);
+  }
+  part(0x192f44,0,1.8,0,.1,1.9,.12);
+  part(0xe73932,0,-.55,0,2.4,.78,1.82);
+  part(0x153557,0,.24,0,2.32,1,1.76);
+  part(0xff5030,0,.84,0,2.47,.24,1.93);
+  for(const x of [-1.12,0,1.12])part(0xff5338,x,.25,0,.11,1,1.81);
+  part(0x9ed6fa,0,.46,.9,2.24,.11,.015);
+  const geo=keepGeometry(new T.BufferGeometry());
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const paint=new T.MeshStandardMaterial({roughness:.83,flatShading:true,vertexColors:true});
+  palette.set('cabin',paint);
+  return new T.Mesh(geo,paint);
+}
+
 // Lanovka vedie naprieč svahom.
 function lift(parent,id,d){
   if(id===3||courses[id].path)return null;
@@ -469,13 +502,9 @@ function lift(parent,id,d){
   for(const side of [-1,1]){
     box(liftRoot,0x243b51,0,12,side*1.5,83,.062,.062);
     for(let i=0;i<3;i++){
-      const car=node(liftRoot,0,9.3,side*1.5);
-      box(car,0x192f44,0,1.8,0,.1,1.9,.12);
-      box(car,0xe73932,0,-.55,0,2.4,.78,1.82);
-      box(car,0x153557,0,.24,0,2.32,1,1.76);
-      box(car,0xff5030,0,.84,0,2.47,.24,1.93);
-      for(const x of [-1.12,0,1.12])box(car,0xff5338,x,.25,0,.11,1,1.81);
-      box(car,0x9ed6fa,0,.46,.9,2.24,.11,.015);
+      cabinModel??=makeCabin();
+      const car=cabinModel.clone();
+      liftRoot.add(car);car.position.set(0,9.3,side*1.5);
       cabins.push({car,side,offset:24*i});
     }
   }
