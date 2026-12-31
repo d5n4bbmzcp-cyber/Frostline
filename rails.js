@@ -54,7 +54,9 @@ function meetRail(r,e,oldD,oldX,oldH){
     r.rail=e;r.slideStart=Math.max(e.d,r.d);
     r.balance=clamp(offset*.52+(r.dx/r.vd-e.slopeX)*.62,-.82,.82);
     r.y=hill(course,r.d)+height;r.clearance=height;
-    r.entryOffset=offset;r.railQueued=false;r.showJump=0;
+    r.entryOffset=offset;r.railEntryD=r.d;r.railFromAbove=above;
+    if(above)r.speed=Math.hypot(r.dx,r.vd);
+    r.railQueued=false;r.showJump=0;
     r.grab=0;r.turns=0;r.spin=0;r.spinDir=0;
     tone(290,.1,0,'triangle');
   }else if(Math.abs(prev)>=RAIL.width&&Math.abs(offset)<RAIL.width&&r.clearance<height){
@@ -83,7 +85,9 @@ function stepRail(r,c,input,dt){
   }
   const slipping=Math.abs(r.balance)>=1;
   r.balance=clamp(r.balance,-1,1);
-  const blend=clamp((r.d-(e.d-RAIL.lead))/RAIL.lead,0,1);
+  const entry=clamp((r.d-r.railEntryD)/3,0,1);
+  const blend=r.railFromAbove?entry*entry*(3-2*entry):
+    clamp((r.d-(e.d-RAIL.lead))/RAIL.lead,0,1);
   r.x=railX(e,r.d)+mix(r.entryOffset,r.balance*.68,blend);
   r.dx=(r.x-oldX)/dt;
   r.grade=slope(course,r.d);

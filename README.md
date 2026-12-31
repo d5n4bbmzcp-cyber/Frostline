@@ -258,3 +258,6 @@ Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači ce
 - `firebase.json` obsahuje lokálne nastavenia emulátorov. Na vývoj použi samostatný testovací projekt. Pre vlastnú kópiu hry nahraď konfiguráciu v `online.js` údajmi vlastnej webovej aplikácie a uprav odkazy na GitHub Pages.
 - `touch.js` a `mobile.css` spravujú dotykovú páčku, gestá a rozloženie na telefóne.
 - `vendor/` obsahuje Three.js 0.160.1 (MIT) a písma Barlow a Barlow Condensed (SIL Open Font License). Licencie sú priložené v rovnakom priečinku.
+
+### Dopad na zábradlie
+Pri dopade z výšky sa doska počas prvých troch metrov plynulo vyrovnáva na zábradlí. Rýchlosť po dopade zohľadňuje tlmenie. Vyskúšaj skok na hornú plochu zábradlia a jemne vyvažuj šípkami.
