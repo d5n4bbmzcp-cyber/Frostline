@@ -124,24 +124,30 @@ function stepRail(r,c,input,dt){
   r.burst=0;r.speed=Math.hypot(r.vd,r.dx);
 }
 
+// DOM sa mení len pri viditeľnej zmene ukazovateľa.
+let railHudPanel=null,railHudState=null;
 function railDisplay(r){
   const panel=$('railMeter'),e=r.rail;
-  panel.hidden=!e;
-  if(!e)return;
-  const remaining=e.end-r.d;
-  const green=remaining<=RAIL.zone;
+  if(panel!==railHudPanel){railHudPanel=panel;railHudState=null}
+  if(panel.hidden===!!e)panel.hidden=!e;
+  if(!e){railHudState=null;return}
+  if(!railHudState)railHudState={};
+  const state=railHudState,remaining=e.end-r.d;
+  const green=remaining<=RAIL.zone,risk=Math.abs(r.balance)>.7;
   const span=e.end-e.d;
-  if(panel.dataset.span!==String(span)){
-    panel.dataset.span=span;
+  if(state.span!==span){
+    state.span=span;
     panel.style.setProperty('--zone',100*(1-RAIL.zone/span)+'%');
   }
-  const slide=Math.max(0,r.d-r.slideStart);
-  panel.classList.toggle('green',green);
-  panel.classList.toggle('risk',Math.abs(r.balance)>.7);
-  hudText('railLabel',green?tr('ODRAZ TERAZ','JUMP NOW'):Math.abs(r.balance)>.7?
+  if(state.green!==green){panel.classList.toggle('green',green);state.green=green}
+  if(state.risk!==risk){panel.classList.toggle('risk',risk);state.risk=risk}
+  hudText('railLabel',green?tr('ODRAZ TERAZ','JUMP NOW'):risk?
     (r.balance>0?tr('← DOĽAVA','← LEFT'):tr('DOPRAVA →','RIGHT →')):tr('ROVNOVÁHA','BALANCE'));
-  hudText('railLength',Math.floor(slide)+' m');
-  $('railNeedle').style.left=(50+r.balance*49)+'%';
-  $('railFill').style.width=100*clamp((r.d-e.d)/(e.end-e.d),0,1)+'%';
+  hudText('railLength',Math.floor(Math.max(0,r.d-r.slideStart))+' m');
+  // Desatina percenta je pod rozlíšením ukazovateľa aj na širokom displeji.
+  const needle=Math.round((50+r.balance*49)*10)/10;
+  const fill=Math.round(1000*clamp((r.d-e.d)/span,0,1))/10;
+  if(state.needle!==needle){$('railNeedle').style.left=needle+'%';state.needle=needle}
+  if(state.fill!==fill){$('railFill').style.width=fill+'%';state.fill=fill}
   hudText('railKey',green?tr('SKOK','JUMP'):'←  →');
 }
