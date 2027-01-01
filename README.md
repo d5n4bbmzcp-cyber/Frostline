@@ -265,3 +265,5 @@ Pri dopade z výšky sa doska počas prvých troch metrov plynulo vyrovnáva na 
 Ukazovateľ rovnováhy na zábradlí aktualizuje grafiku pri zmene hodnoty. Poloha ihly a výplne sa zaokrúhľuje na desatinu percenta.
 
 Snehové častice používajú predpočítanú rýchlosť pádu a jednoduché prechádzanie cez hranice priestoru. Vzhľad a počet častíc zostávajú zachované.
+
+Snehový prach odosiela nové polohy do grafickej pamäte iba pri vzniku alebo pohybe častíc. Počet a vzhľad častíc zostávajú zachované.

@@ -422,14 +422,16 @@ function makePowder(scene){
       p.vz=Math.random()*4+1;
       cursor=(cursor+1)%n;
     }
+    let changed=count>0;
     for(let i=0;i<n;i++){
       const p=particles[i];
       if(p.age>.85)continue;
+      changed=true;
       p.age+=dt;
       p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*p.vz;p.vy-=dt*11;
       if(p.age>.85||p.y<hill(course,-p.z)+pipeHeight(course,-p.z,p.x)){p.age=1;p.y=-500}
       attr.setXYZ(i,p.x,p.y,p.z);
     }
-    attr.needsUpdate=true;
+    if(changed)attr.needsUpdate=true;
   };
 }
