@@ -16,6 +16,7 @@ const shadow=new T.Mesh(new T.CircleGeometry(1,24),
 scene.add(shadow);shadow.rotation.x=-Math.PI/2;
 const snowData=new Float32Array(660*3);
 const drift=Float32Array.from({length:snowData.length/3},(_,i)=>1.9+Math.sin(i));
+const snowfall=Float32Array.from({length:snowData.length/3},(_,i)=>1.35+i%4*.53);
 for(let i=0;i<snowData.length;i++)snowData[i]=Math.random()*40;
 const snowGeo=new T.BufferGeometry();snowGeo.setAttribute('position',new T.BufferAttribute(snowData,3));
 const snow=new T.Points(snowGeo,new T.PointsMaterial({color:0xffffff,size:.048,transparent:true,opacity:.8}));
@@ -688,11 +689,15 @@ function paint(dt,preview){
     powder(dt,x,d,grounded?spray:0,lean-r.skidSide*r.brake,r.burst,y);r.burst=0;
   }
   const pos=snowGeo.attributes.position;
+  const forward=dt*(preview?2:r.vd);
   for(let i=0;i<pos.count;i++){
     const u=i*3;
-    snowData[u]=(snowData[u]+dt*drift[i])%40;
-    snowData[u+1]=(snowData[u+1]+40-dt*(1.35+i%4*.53))%40;
-    snowData[u+2]=(snowData[u+2]+dt*(preview?2:r.vd))%40;
+    const sx=snowData[u]+dt*drift[i];
+    const sy=snowData[u+1]-dt*snowfall[i];
+    const sz=snowData[u+2]+forward;
+    snowData[u]=sx>=40?sx-40:sx;
+    snowData[u+1]=sy<0?sy+40:sy;
+    snowData[u+2]=sz>=40?sz-40:sz;
   }
   snow.position.set(x-20,-6,-d-34);pos.needsUpdate=true;
   if(rideId==='night')aimLamp(r,preview);

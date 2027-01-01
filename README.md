@@ -263,3 +263,5 @@ Miestne rekordy, záznamy jázd, výzvy a výbava sa ukladajú v prehliadači ce
 Pri dopade z výšky sa doska počas prvých troch metrov plynulo vyrovnáva na zábradlí. Rýchlosť po dopade zohľadňuje tlmenie. Vyskúšaj skok na hornú plochu zábradlia a jemne vyvažuj šípkami.
 
 Ukazovateľ rovnováhy na zábradlí aktualizuje grafiku pri zmene hodnoty. Poloha ihly a výplne sa zaokrúhľuje na desatinu percenta.
+
+Snehové častice používajú predpočítanú rýchlosť pádu a jednoduché prechádzanie cez hranice priestoru. Vzhľad a počet častíc zostávajú zachované.
